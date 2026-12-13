@@ -5,6 +5,9 @@ import { ArrowRight, Bell, Calendar, CalendarCheck, CalendarDays, ChevronDown, C
 import { add, changeMonth, date, defaults, demo, eventNote, format, initialDay, key, labels, minutes, monday, monthStart, time, type Event } from '../lib/calendar';
 import { Availability, SettingsPanel, Calendars, PublicAvailability, defaultProfileName, type Preferences } from './panels';
 
+import { FeedRefresh } from './feed-connections';
+import { AccountGate } from './account-gate';
+import { WorkspaceSync } from './workspace-sync';
 import { Friends } from './friends';
 import { resolveCalendarIcon } from '../lib/calendar-icons';
 
@@ -52,7 +55,11 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
   </section>;
 }
 
-export default function Agenda() {
+export default function AgendaPage() {
+  return <AccountGate><Agenda /></AccountGate>;
+}
+
+function Agenda() {
   const [page, setPage] = useState('Home');
   const [view, setView] = useState('Week');
   const [day, setDay] = useState(initialDay);
@@ -83,6 +90,8 @@ export default function Agenda() {
       if (stored.preferences) setPreferences(stored.preferences);
       if (stored.tasks) setTasks(stored.tasks);
     } catch { /* Use the initial workspace if browser data is invalid. */ }
+    const today = key(new Date());
+    setDay(today); setMini(today);
     setReady(true);
     setNow(new Date());
     const interval = setInterval(() => setNow(new Date()), 30000);
@@ -90,7 +99,7 @@ export default function Agenda() {
   }, []);
 
   useEffect(() => {
-    if (ready && !publicToken) localStorage.setItem('agenda-v1', JSON.stringify({ events, calendars, preferences, tasks }));
+    if (ready && !publicToken && !cloud) localStorage.setItem('agenda-v1', JSON.stringify({ events, calendars, preferences, tasks }));
     document.documentElement.classList.toggle('dark', preferences.dark);
   }, [ready, publicToken, events, calendars, preferences, tasks]);
 
@@ -236,10 +245,12 @@ export default function Agenda() {
               {proposalStatus && <p role="status">{proposalStatus}</p>}
             </div>}</div>
           {page === 'Vrienden'
-            ? <button className="primary row" disabled={!!cloud} onClick={() => setMenu('friend-invite')}><UserPlus aria-hidden="true" />Uitnodiging maken</button>
+            ? <button className="primary row" onClick={() => setMenu('friend-invite')}><UserPlus aria-hidden="true" />Uitnodiging maken</button>
             : <button className="primary row" onClick={() => create()}><Plus /> Maken</button>}
         </div>
       </header>
+      <FeedRefresh />
+      <WorkspaceSync value={{ events, calendars, preferences, tasks }} restore={data => { setEvents(data.events); setCalendars(data.calendars); setPreferences(data.preferences); setTasks(data.tasks); }} />
       {page === 'Home' ? <div className="dashboard">
         <section className="planner">
           <div className="toolbar"><div className="tabs">{views.map(({ title, icon: Icon }) => <button key={title} aria-pressed={view === title} className={view === title ? 'selected' : ''} onClick={() => setView(title)}><Icon /><span>{title}</span></button>)}</div>

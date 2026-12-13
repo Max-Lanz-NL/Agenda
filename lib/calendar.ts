@@ -1,4 +1,4 @@
-export type Event = { id: string; title: string; day: string; start: string; end: string; calendar: string; location?: string; note?: string; source?: string; original?: string };
+export type Event = { id: string; title: string; day: string; start: string; end: string; calendar: string; location?: string; note?: string; source?: string; original?: string; feedId?: string };
 export const initialDay = '2025-01-16';
 export const labels = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
 export type CalendarSettings = { id: string; title: string; color: string; background: string; visible: boolean; icon?: string };

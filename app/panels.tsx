@@ -4,6 +4,10 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Copy, Globe2, Link2, Search, Share2, Unlink2 } from 'lucide-react';
 import { SharedWeek } from './shared-week';
 import { cloud, localBrowserKey } from '../lib/proposals';
+import { FeedConnections } from './feed-connections';
+import { feedRequest } from '../lib/feed-client';
+import { InstallApp } from './install-app';
+import { isWorkspace } from '../lib/workspace';
 import ICAL from 'ical.js';
 import { add, busyBlocks, changeMonth, defaults, format, freeBlocks, key, labels, minutes, monday, monthStart, type Event } from '../lib/calendar';
 
@@ -21,25 +25,28 @@ export function SettingsPanel({ preferences, setPreferences, workspace, restore 
     const subscription = cloud?.auth.onAuthStateChange((_event, session) => setUser(session?.user.email || '')).data.subscription;
     return () => subscription?.unsubscribe();
   }, []);
-  async function backup(load: boolean) {
-    if (!cloud) return;
-    const { data } = await cloud.auth.getUser();
-    if (!data.user) return;
-    if (load) {
-      const { data: saved, error } = await cloud.from('workspaces').select('data').eq('user_id', data.user.id).maybeSingle();
-      if (saved) restore(saved.data as Workspace);
-      setStatus(error?.message || (saved ? 'Werkruimte teruggezet.' : 'Er is nog geen back-up.'));
-    } else {
-      const { error } = await cloud.from('workspaces').upsert({ user_id: data.user.id, data: workspace });
-      setStatus(error?.message || 'Werkruimte opgeslagen in Supabase.');
-    }
-  }
   return <div className="card form-card form-grid"><h2>Weergave</h2>
     <label className="check"><input type="checkbox" checked={preferences.group} onChange={e => setPreferences(current => ({ ...current, group: e.target.checked }))} />Schooluren samenvoegen</label>
     <label className="check"><input type="checkbox" checked={preferences.dark} onChange={e => setPreferences(current => ({ ...current, dark: e.target.checked }))} />Donkere modus</label>
     <h2>Account</h2><label>Profielnaam<input type="text" maxLength={60} value={preferences.displayName ?? defaultProfileName} onChange={event => setPreferences(current => ({ ...current, displayName: event.target.value }))} onBlur={event => { const displayName = event.target.value.trim() || defaultProfileName; setPreferences(current => ({ ...current, displayName })); }} /></label>{!cloud ? <p>Supabase is nog niet geconfigureerd. Afspraken worden in deze browser bewaard.</p> : user ? <>
-      <p>Ingelogd als {user}</p><div className="wrap"><button className="control" onClick={() => backup(false)}>Back-up opslaan</button><button className="control" onClick={() => backup(true)}>Back-up terugzetten</button><button className="control" onClick={() => cloud.auth.signOut()}>Uitloggen</button></div>
+      <p>Ingelogd als {user}</p><div className="wrap"><button className="control" onClick={() => cloud.auth.signOut()}>Uitloggen</button></div>
     </> : <form className="form-grid" onSubmit={async e => { e.preventDefault(); const { error } = await cloud.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin } }); setStatus(error?.message || 'Controleer je e-mail voor de inloglink.'); }}><label>E-mailadres<input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></label><button className="primary">Stuur een inloglink</button></form>}
+    <InstallApp />
+    <h2>Gegevens op dit apparaat</h2>
+    <button className="control" onClick={() => {
+      const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'agenda-backup.json'; a.click(); URL.revokeObjectURL(url);
+    }}>Back-up downloaden</button>
+    <label>Back-up importeren<input type="file" accept=".json,application/json" onChange={async event => {
+      const file = event.target.files?.[0];
+      if (file) try {
+        const data = JSON.parse(await file.text());
+        if (!isWorkspace(data)) throw new Error();
+        if (window.confirm('Wil je de huidige agenda vervangen door deze back-up?')) { restore(data); setStatus('Back-up geïmporteerd.'); }
+      } catch { setStatus('Dit is geen geldige agenda-back-up.'); }
+      event.target.value = '';
+    }} /></label>
     <p role="status">{status}</p>
   </div>;
 }
@@ -173,12 +180,18 @@ export function Calendars({ calendars, setCalendars, setEvents }: { calendars: C
     <section className="card form-card form-grid"><div className="panel-heading"><span><Globe2 /></span><h2>Externe agenda’s</h2></div><div className="provider"><b>Google Calendar</b><span>Niet geconfigureerd</span></div><div className="provider"><b>Microsoft Outlook</b><span>Niet geconfigureerd</span></div><div className="provider"><b>Apple iCloud</b><span>Niet geconfigureerd</span></div>
       <label>Importeren naar<select value={destination} onChange={e => setDestination(e.target.value)}>{calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.title}</option>)}</select></label>
       <form className="form-grid" onSubmit={async e => { e.preventDefault(); setStatus('Lessen ophalen…'); try {
+        if (cloud) {
+          await feedRequest({ action: 'connect', url: feed, calendar: destination });
+          setFeed(''); setStatus('Rooster gekoppeld. Het wordt bijgewerkt bij gebruik van de app.');
+          return;
+        }
         const response = await fetch('/api/calendar-import', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: feed }),
         });
         if (!response.ok) throw new Error();
         await importText(await response.text());
-      } catch { setStatus('De link kon niet worden ingelezen. Download het ICS-bestand en importeer het hieronder.'); } }}><label>Magister iCalendar-link<input type="url" value={feed} onChange={e => setFeed(e.target.value)} placeholder="https://…" required /></label><button className="control">Lessen ophalen</button></form>
+      } catch { setStatus('De link kon niet worden ingelezen. Download het ICS-bestand en importeer het hieronder.'); } }}><label>Magister iCalendar-link<input type="url" value={feed} onChange={e => setFeed(e.target.value)} placeholder="https://…" required /></label><button className="control">{cloud ? "Rooster koppelen" : "Lessen ophalen"}</button></form>
+      <FeedConnections />
       <label>ICS-bestand importeren<input type="file" accept=".ics,text/calendar" onChange={async e => { const file = e.target.files?.[0]; if (file) try { await importText(await file.text()); } catch { setStatus('Het bestand bevat geen leesbare afzonderlijke lessen.'); } e.target.value = ''; }} /></label><p role="status">{status}</p>
     </section>
   </div>;

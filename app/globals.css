@@ -445,3 +445,5 @@ input[type=checkbox]{accent-color:var(--accent)}
   html { scrollbar-width: none; }
   html::-webkit-scrollbar { display: none; }
 }
+.workspace-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -8px 0 14px; }
+.workspace-status > p { font-size: .78rem; }

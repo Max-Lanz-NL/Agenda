@@ -1,0 +1,15 @@
+import type { MetadataRoute } from 'next';
+
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    id: '/', name: 'Agenda', short_name: 'Agenda', lang: 'nl',
+    description: 'Je agenda, rooster en taken op één plek.',
+    start_url: '/', scope: '/', display: 'standalone',
+    background_color: '#fafaff', theme_color: '#6d4aff',
+    icons: [
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  };
+}

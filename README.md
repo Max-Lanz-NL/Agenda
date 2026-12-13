@@ -1,34 +1,34 @@
 # Agenda
 
-## Lokaal starten
+## Gebruiken
 
-Vereist Node.js 24. Voer `npm ci` en `npm run dev` uit en open http://localhost:3000.
-De lokale demo opent in de referentieweek van januari 2025. Gebruik **Vandaag** voor de actuele datum.
-Met `npm test` controleer je de kalenderlogica en met `npm run build` de productiebuild.
+Open https://agenda-schoolpulse.vercel.app en log op ieder apparaat in met hetzelfde e-mailadres. Agenda, taken, categorieën en voorkeuren worden automatisch met je account gesynchroniseerd. De app opent op de huidige datum. Een nieuwe accountagenda begint leeg; een bestaande lokale agenda kun je via de aangeboden overzetknop of via een back-up in Instellingen overnemen.
 
-## Supabase en Vercel
+Op iPhone: open de website in Safari, kies **Delen → Zet op beginscherm**. Op pc of schoollaptop: gebruik Chrome of kies de installatieoptie in het browsermenu als die beschikbaar is. Er is geen eigen domein nodig.
 
-1. Maak een Supabase-project aan en pas de SQL-migratie onder `supabase/migrations` toe.
-2. Kopieer `.env.example` naar `.env.local` en vul de URL, publishable key en server-side secret key in. Zet dezelfde variabelen in Vercel.
-3. Stel de Site URL en toegestane omleidings-URL's voor de e-mailinloglink in Supabase in. Gebruik het domein van de app en voor lokale tests http://localhost:3000.
-4. Open **Instellingen** voor inloggen, een back-up maken of een back-up terugzetten. Open **Beschikbaarheid** om een openbare link te maken, te kopiëren of in te trekken. De link bevat een momentopname van de berekende vrije tijden.
+## Functies
 
-## Afbakening eerste versie
+- Dag-, week-, maand- en lijstweergave, afspraken, taken en categorieën met eigen kleur en icoon.
+- Magister koppelen via een HTTPS- of webcal-feed per categorie. Losse lessen blijven beschikbaar; de weergave kan ze als één schoolblok tonen zonder pauzes als bezet te rekenen.
+- De gekoppelde feed ververst bij het openen en iedere 15 minuten tijdens gebruik. Verplaatste en vervallen lessen worden verwerkt. Reeksen met herhaling en meerdaagse afspraken worden niet geïmporteerd. Er draait geen roosterupdate wanneer de app overal gesloten is.
+- Benoemde, intrekbare beschikbaarheidslinks tonen alleen bezette tijden, zonder afspraaknamen. De links bevatten een momentopname en kunnen maximaal een jaar geldig zijn, na bevestiging.
+- Vrienden uitnodigen met je accountnaam, delen per vriend en per categorie pauzeren of starten, samen vrije tijd zoeken en afspraakvoorstellen sturen. Alleen tijden worden gedeeld. Voorstellen zijn zichtbaar bij Meldingen; na acceptatie zien beide accounts de afspraak.
+- Back-up exporteren en importeren via Instellingen. Google, Outlook en iCloud zijn nog geen actieve koppelingen.
 
-- Afspraken, taken, agendakleuren en weergavevoorkeuren worden lokaal opgeslagen. Supabase ondersteunt handmatige back-up en herstel met toegangsbeleid per eigenaar.
-- Magister kan afzonderlijke lessen uit een ICS-bestand of via een publiek bereikbare HTTPS- of webcal-feed importeren. Herhalingen, meerdaagse afspraken en automatische synchronisatie zijn nog niet geïmplementeerd.
-- Google, Outlook en iCloud worden als ongeconfigureerde providers weergegeven. De app heeft geen actieve koppeling met deze diensten.
+## Accountopslag
 
-Zonder Supabase kun je op localhost of 127.0.0.1 direct een lokale agendalink aanmaken. De app bewaart de momentopname in de genegeerde map .agenda-local. Open de link op dezelfde computer terwijl de agenda-app draait. Gebruik dezelfde host en poort als bij het aanmaken.
+De app synchroniseert iedere drie seconden. Wijzigingen worden per account lokaal bewaard bij tijdelijk verbindingsverlies en opnieuw geprobeerd. Gelijktijdige wijzigingen overschrijven elkaar niet stilzwijgend: je kunt de lokale wijzigingen downloaden en de online versie laden. De app biedt nog geen volledige offline start en geen systeem-pushmeldingen.
 
-## Afspraakvoorstellen
+De database beveiligt werkruimtes per eigenaar. Vrienden en voorstellen worden via gecontroleerde serverroutes verwerkt. De serverkey hoort uitsluitend in de serveromgeving. Feedlinks worden met AES-GCM versleuteld en aan hun eigenaar gebonden; na rotatie van de serverkey moet je feeds opnieuw koppelen.
 
-Pas alle SQL-migraties toe en vul de Supabase-variabelen in. Maak daarna met het eerste account een nieuwe agendalink aan. Open die link als tweede account in een ander browserprofiel. Klik op een vrije tijd om een voorstel te sturen. Accepteer of wijs het voorstel af via Meldingen bij het eerste account. Geaccepteerde voorstellen verschijnen als gedeelde afspraken bij beide accounts op Home.
+## Ontwikkelen
 
-Zonder Supabase werken afspraakvoorstellen op dezelfde computer via twee aparte browserprofielen. Maak in het eerste profiel een nieuwe agendalink aan, open die in het tweede profiel en vul bij het voorstellen je naam in. Het eerste profiel ontvangt het voorstel bij Meldingen. Eerder aangemaakte lokale links blijven leesbaar. Maak voor voorstellen een nieuwe link aan. De app controleert bij het accepteren de geopende eigenaarsagenda, bestaande geaccepteerde voorstellen en de opgeslagen Supabase-back-ups. Lokale wijzigingen in andere browsers worden pas meegenomen wanneer ze als back-up zijn opgeslagen of bij het accepteren in de geopende agenda staan.
+Gebruik Node.js 24 of hoger. Voer `npm ci` en `npm run dev` uit en open http://localhost:3000. `npm test` controleert kalender-, import- en synchronisatielogica; `npm run build` controleert de productiebuild.
 
-## Vrienden lokaal testen
+Kopieer `.env.example` naar `.env.local` en stel de Supabase-URL, publishable key en serverkey in. Pas de SQL-migraties in `supabase/migrations` in volgorde toe. Bestaande installaties hebben ook `online_friends`, `calendar_feeds` en `workspace_revision` nodig. Configureer de e-mailcallbacks voor het app-adres en de lokale ontwikkeladressen; zie `supabase/config.toml` voor de relevante instellingen. Controleer bestaande beveiligingsinstellingen voordat je een volledige configuratie pusht.
 
-Open de agenda in twee gescheiden browserprofielen op dezelfde computer. Maak in Vrienden een uitnodiging, kopieer de link en accepteer die in het tweede profiel. Kies in beide profielen welke agenda’s meetellen en druk op Delen starten. Samen vrij toont tijdsblokken van minstens 30 minuten tussen 08:00 en 22:00. Vanuit zo'n blok kun je een voorstel versturen en via het belletje accepteren.
+Zonder Supabase werkt de lokale demo. Lokale vrienden, deellinks en voorstellen gebruiken de lokale server en de genegeerde map `.agenda-local`; gebruik dezelfde host en poort en twee aparte browserprofielen om dit te testen. Deze links werken alleen zolang die computer de app draait.
 
-Delen staat na het toevoegen voor beide profielen uit. Per vriend worden alleen bezette tijdsblokken voor de komende 35 dagen opgeslagen. Deze vriendenfunctie gebruikt de lokale server en is nog niet beschikbaar in Supabase-modus.
+## Verificatie
+
+Gecontroleerd met twee testaccounts: afscherming tussen accounts, synchronisatie in twee browsersessies, bescherming tegen gelijktijdige wijzigingen, vrienden uitnodigen en delen/pauzeren, voorstellen accepteren, deellinks aanmaken en intrekken, en Magister importeren, verversen en ontkoppelen. Installatie op fysieke schoollaptop en iPhone en aflevering van e-mail bij de eigen mailbox moeten op die apparaten worden gecontroleerd.

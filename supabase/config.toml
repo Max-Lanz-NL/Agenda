@@ -1,0 +1,17 @@
+project_id = "agenda"
+
+[auth]
+site_url = "https://agenda-schoolpulse.vercel.app"
+additional_redirect_urls = ["https://agenda-schoolpulse.vercel.app/**", "https://agenda-snowy-five.vercel.app/**", "https://agenda-git-main-schoolpulse.vercel.app/**", "http://localhost:3000/**", "http://127.0.0.1:3000/**"]
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1m0s"
+otp_length = 8
+
+[storage.vector]
+enabled = false
