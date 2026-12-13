@@ -11,6 +11,7 @@ import { resolveCalendarIcon } from '../lib/calendar-icons';
 
 import { cloud, proposalsRequest, type Proposal } from '../lib/proposals';
 import { useWorkspace } from './use-workspace';
+import { AccountPanel } from './account-panel';
 
 const views = [{ title: 'Dag', icon: Calendar }, { title: 'Week', icon: CalendarDays }, { title: 'Maand', icon: Grid3X3 }, { title: 'Lijst', icon: List }];
 const navigation = [{ title: 'Home', icon: House }, { title: "Agenda’s", icon: Calendar }, { title: 'Vrienden', icon: Users }, { title: 'Beschikbaarheid', icon: CalendarCheck }, { title: 'Taken', icon: ClipboardCheck }];
@@ -249,6 +250,11 @@ export default function Agenda() {
   if (!ready) return <main className="public-page"><p role="status">Agenda laden…</p></main>;
   if (publicToken) return <PublicAvailability token={publicToken} />;
   if (!sync.editable) return <main className="public-page"><p role="alert">{sync.message}</p><button className="control" onClick={sync.exportData}>Browsergegevens downloaden</button></main>;
+  if (cloud && !sync.user) return <main className="public-page welcome-page">
+    <div className="welcome-account"><div className="welcome-heading"><span className="welcome-icon"><CalendarCheck aria-hidden="true" /></span><h1>Welkom bij Agenda</h1><p>Maak een account aan of log in om je agenda op al je apparaten te gebruiken.</p></div>
+      <AccountPanel sync={sync} welcome />
+    </div>
+  </main>;
 
   return <div className={navigationCollapsed ? "shell navigation-collapsed" : "shell"}>
     <aside className="sidebar" id="agenda-navigation">

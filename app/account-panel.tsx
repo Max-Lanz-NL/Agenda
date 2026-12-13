@@ -18,8 +18,8 @@ function authMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Dit is niet gelukt. Probeer opnieuw.';
 }
 
-export function AccountPanel({ sync }: { sync: ReturnType<typeof useWorkspace> }) {
-  const [mode, setMode] = useState<Mode>('login');
+export function AccountPanel({ sync, welcome = false }: { sync: ReturnType<typeof useWorkspace>; welcome?: boolean }) {
+  const [mode, setMode] = useState<Mode>(welcome ? 'register' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -195,7 +195,7 @@ export function AccountPanel({ sync }: { sync: ReturnType<typeof useWorkspace> }
       </>}</div>
     </div>}
     {status && <p className="account-feedback" role="status">{status}</p>}
-    <h2>Veiligheidskopie</h2>
+    {!welcome && <><h2>Veiligheidskopie</h2>
     <div className="wrap"><button className="control" onClick={sync.exportData}>Agenda exporteren</button>
       <label className="control import-backup">Back-up importeren<input type="file" accept="application/json,.json" disabled={mustSignOut} onChange={async event => {
         const file = event.target.files?.[0];
@@ -209,6 +209,6 @@ export function AccountPanel({ sync }: { sync: ReturnType<typeof useWorkspace> }
           setStatus('Back-up ingelezen.');
         } catch (error) { setStatus(error instanceof Error ? error.message : 'De back-up kon niet worden gelezen.'); }
       }} /></label>
-    </div>
+    </div></>}
   </div>;
 }

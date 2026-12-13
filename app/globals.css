@@ -7,6 +7,13 @@
 .import-backup { display: grid; gap: 8px; }
 .import-backup input { max-width: 100%; }
 .auth-card { width: 100%; max-width: 480px; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.welcome-page { display: grid; place-items: center; min-height: 100dvh; padding: 24px 16px; }
+.welcome-account { width: min(100%, 480px); }
+.welcome-heading { text-align: center; margin-bottom: 24px; }
+.welcome-heading h1 { font-size: 1.65rem; margin-block: 14px 8px; }
+.welcome-heading p { max-width: 380px; margin-inline: auto; }
+.welcome-icon { display: inline-flex; padding: 13px; border-radius: 15px; color: white; background: var(--accent); }
+.welcome-icon svg { width: 26px; height: 26px; }
 .auth-heading, .account-identity { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
 .auth-heading h3, .password-form h3 { margin: 0 0 5px; font-size: 1rem; letter-spacing: -.025em; }
 .account-symbol { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; background: var(--soft); color: var(--accent); border-radius: 10px; }
