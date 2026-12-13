@@ -23,6 +23,8 @@ De database beveiligt werkruimtes per eigenaar. Vrienden en voorstellen worden v
 
 ## Ontwikkelen
 
+Google-aanmelding gebruikt dezelfde accountopslag als e-mailaanmelding. De knop **Doorgaan met Google** staat bij Inloggen en Account aanmaken. Activeer Google in Supabase met een Google OAuth-client van het type Web application. Gebruik `https://ldobtnbnwpjgblcbabcr.supabase.co/auth/v1/callback` als callback en de app-URL als toegestane oorsprong. Bewaar het client secret uitsluitend in Supabase. Zonder geactiveerde provider toont de knop een melding en blijven de andere inlogmethoden beschikbaar.
+
 Gebruik Node.js 24 of hoger. Voer `npm ci` en `npm run dev` uit en open http://localhost:3000. `npm test` controleert kalender-, import- en synchronisatielogica; `npm run build` controleert de productiebuild.
 
 Kopieer `.env.example` naar `.env.local` en stel de Supabase-URL, publishable key en serverkey in. Pas de SQL-migraties in `supabase/migrations` in volgorde toe. Bestaande installaties hebben ook `online_friends`, `calendar_feeds` en `workspace_revision` nodig. Configureer de e-mailcallbacks voor het app-adres en de lokale ontwikkeladressen; zie `supabase/config.toml` voor de relevante instellingen. Controleer bestaande beveiligingsinstellingen voordat je een volledige configuratie pusht.

@@ -22,6 +22,12 @@
 .auth-session-note { font-size: .8rem; }
 .auth-card .primary { width: 100%; justify-content: center; }
 .auth-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.google-sign-in { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font-weight: 500; transition: background .15s, border-color .15s; }
+.google-sign-in:hover:not(:disabled) { background: var(--side); border-color: var(--accent); }
+.google-sign-in svg { flex: 0 0 20px; }
+.google-sign-in:disabled { opacity: .6; cursor: wait; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin-block: 18px; color: var(--muted); font-size: .75rem; }
+.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .account-notice { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--canvas); }
 .account-notice.form-grid { display: grid; }
 .account-notice > svg { flex-shrink: 0; color: var(--accent); }
