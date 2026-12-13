@@ -2,7 +2,7 @@
 
 ## Gebruiken
 
-Open https://agenda-schoolpulse.vercel.app en log op ieder apparaat in met hetzelfde e-mailadres. Agenda, taken, categorieën en voorkeuren worden automatisch met je account gesynchroniseerd. De app opent op de huidige datum. Een nieuwe accountagenda begint leeg; een bestaande lokale agenda kun je via de aangeboden overzetknop of via een back-up in Instellingen overnemen.
+Open https://agenda-schoolpulse.vercel.app en kies Instellingen → Account. Maak een account aan, bevestig je e-mailadres en log op ieder apparaat in met hetzelfde account. Inloggen kan met wachtwoord of e-maillink. Agenda, taken, categorieën en voorkeuren worden automatisch met je account gesynchroniseerd. De app opent op de huidige datum. Een nieuwe accountagenda begint leeg; een bestaande lokale agenda kun je via de aangeboden overzetknop of via een back-up in Instellingen overnemen.
 
 Op iPhone: open de website in Safari, kies **Delen → Zet op beginscherm**. Op pc of schoollaptop: gebruik Chrome of kies de installatieoptie in het browsermenu als die beschikbaar is. Er is geen eigen domein nodig.
 
@@ -17,7 +17,7 @@ Op iPhone: open de website in Safari, kies **Delen → Zet op beginscherm**. Op 
 
 ## Accountopslag
 
-De app synchroniseert iedere drie seconden. Wijzigingen worden per account lokaal bewaard bij tijdelijk verbindingsverlies en opnieuw geprobeerd. Gelijktijdige wijzigingen overschrijven elkaar niet stilzwijgend: je kunt de lokale wijzigingen downloaden en de online versie laden. De app biedt nog geen volledige offline start en geen systeem-pushmeldingen.
+De app synchroniseert iedere drie seconden. Wijzigingen worden per account lokaal bewaard bij tijdelijk verbindingsverlies en opnieuw geprobeerd. Wijzigingen aan verschillende onderdelen worden samengevoegd. Bij botsende wijzigingen kies je welke versie je wilt behouden; je kunt eerst een lokale kopie downloaden. De app biedt nog geen volledige offline start en geen systeem-pushmeldingen.
 
 De database beveiligt werkruimtes per eigenaar. Vrienden en voorstellen worden via gecontroleerde serverroutes verwerkt. De serverkey hoort uitsluitend in de serveromgeving. Feedlinks worden met AES-GCM versleuteld en aan hun eigenaar gebonden; na rotatie van de serverkey moet je feeds opnieuw koppelen.
 
