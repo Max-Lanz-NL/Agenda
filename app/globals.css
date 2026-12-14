@@ -1,5 +1,48 @@
 @import "tailwindcss";
 
+.onboarding-dialog { margin: auto; width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); overflow: auto; padding: 28px; color: var(--ink); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 24px 100px #15102b40; }
+.onboarding-dialog:not([open]) { display: none; }
+.onboarding-dialog::backdrop { background: #17112d85; backdrop-filter: blur(4px); }
+.onboarding-dialog h2 { font-size: clamp(1.4rem, 3vw, 1.9rem); margin: 10px 0 16px; letter-spacing: -.035em; }
+.onboarding-dialog h2:focus { outline: none; }
+.onboarding-dialog > p, .onboarding-dialog form > p { margin-bottom: 20px; color: var(--muted); line-height: 1.65; }
+.onboarding-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.onboarding-top > button, .getting-started .card-heading > button { padding: 8px; border-radius: 8px; }
+.onboarding-badge { display: inline-flex; gap: 8px; align-items: center; color: var(--accent); background: var(--soft); padding: 9px 12px; border-radius: 10px; font-size: .85rem; font-weight: 650; }
+.onboarding-step { font-size: .8rem; margin-top: 16px; }
+.onboarding-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.onboarding-actions > :first-child { margin-right: auto; }
+.onboarding-calendar-fields { display: grid; grid-template-columns: 1fr 80px; gap: 16px; }
+.onboarding-calendar-fields input[type=color] { width: 100%; height: 44px; padding: 4px; cursor: pointer; }
+.onboarding-dialog .settings-grid { display: block; }
+.onboarding-dialog .form-card { padding: 20px; }
+.onboarding-dialog .onboarding-footnote { margin: 24px 0 0; font-size: .75rem; }
+.onboarding-footnote a { color: var(--accent); text-decoration: underline; }
+.onboarding-success { display: inline-flex; align-items: center; gap: 8px; color: #16764e; }
+.dark .onboarding-success { color: #7adead; }
+.onboarding-dialog progress, .getting-started progress { width: 100%; height: 5px; accent-color: var(--accent); border: 0; border-radius: 8px; overflow: hidden; }
+.getting-started { padding: 22px; margin-bottom: 20px; }
+.getting-started .card-heading p { font-size: .8rem; color: var(--muted); margin-top: 6px; }
+.getting-started-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.getting-started-item { text-align: left; position: relative; display: grid; align-content: start; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--surface); }
+.getting-started-item > span { width: fit-content; }
+.getting-started-item strong { font-size: .9rem; }
+.getting-started-item small { color: var(--muted); line-height: 1.5; padding-right: 22px; }
+.getting-started-item > svg { position: absolute; right: 12px; bottom: 14px; width: 16px; }
+.getting-started-item:disabled { opacity: .75; cursor: default; }
+.onboarding-dialog button:focus-visible, .getting-started button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .onboarding-dialog { padding: 20px; width: calc(100vw - 20px); max-height: calc(100dvh - 20px); border-radius: 16px; }
+  .onboarding-actions { gap: 10px; }
+  .onboarding-actions .primary { flex: 1 0 100%; justify-content: center; }
+  .getting-started { padding: 16px; }
+  .getting-started-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .onboarding-dialog[open] { animation: onboarding-enter .18s ease-out; }
+  @keyframes onboarding-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}
+
 .sync-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .sync-banner p { font-size: .8rem; }
 .sync-error, .sync-conflict, .sync-offline { border-color: #a76b17; }
@@ -529,3 +572,4 @@ input[type=checkbox]{accent-color:var(--accent)}
 .school-details { width: clamp(175px, 22vw, 285px); min-width: 0; }
 .day-column:nth-last-of-type(-n+2) .school-details { left: auto; right: 4px; }
 .calendar.single .school-details { left: 4px; right: auto; width: min(285px, calc(100% - 8px)); }
+

@@ -1,7 +1,8 @@
 import { syncFingerprint } from './sync-state.ts';
 import { defaults, demo, type Event, type CalendarSettings } from './calendar.ts';
 
-export type Preferences = { group: boolean; dark: boolean; displayName?: string };
+export type OnboardingState = { version: 1; status: 'active' | 'completed' | 'skipped'; step: number; dismissed?: boolean; profileDone?: boolean; calendarDone?: boolean; eventDone?: boolean; schoolDone?: boolean; shareDone?: boolean };
+export type Preferences = { group: boolean; dark: boolean; displayName?: string; onboarding?: OnboardingState };
 export type Task = { id: string; title: string; done: boolean };
 export type Workspace = { events: Event[]; calendars: CalendarSettings[]; preferences: Preferences; tasks: Task[] };
 export type Snapshot = { data: Workspace; revision: number };
@@ -73,7 +74,7 @@ export function mergeWorkspace(base: Workspace, local: Workspace, remote: Worksp
   return {
     data: {
       events: entries(base.events, local.events, remote.events, 'afspraken'),
-      calendars: entries(base.calendars, local.calendars, remote.calendars, 'agenda’s'),
+      calendars: entries(base.calendars, local.calendars, remote.calendars, 'agenda's'),
       tasks: entries(base.tasks, local.tasks, remote.tasks, 'taken'),
       preferences: fields(base.preferences, local.preferences, remote.preferences, 'instellingen'),
     } as Workspace,
@@ -141,7 +142,7 @@ export class WorkspaceSync {
   async sync() {
     if (!this.active || this.running || !this.store || this.conflict) return;
     this.running = true;
-    this.publish(this.hasRead ? 'saving' : 'loading', 'Agenda synchroniseren…');
+    this.publish(this.hasRead ? 'saving' : 'loading', 'Agenda synchroniseren.');
     try {
       for (let attempt = 0; attempt < 5 && this.active; attempt++) {
         const remote = await this.store.read();
@@ -180,7 +181,7 @@ export class WorkspaceSync {
         // Edits made while the request was in flight stay pending.
         this.data = mergeWorkspace(submitted, this.data, saved.data).data;
         this.base = saved;
-        this.publish('saving', 'Wijzigingen synchroniseren…');
+        this.publish('saving', 'Wijzigingen synchroniseren.');
       }
       if (this.active) {
         this.publish(same(this.data, this.base?.data) ? 'saved' : 'saving',
@@ -197,7 +198,7 @@ export class WorkspaceSync {
     this.data = useLocal && this.base ? mergeWorkspace(this.base.data, this.data, this.conflict.data).data : this.conflict.data;
     this.base = this.conflict;
     this.conflict = null;
-    this.publish('saving', 'Keuze opslaan…');
+    this.publish('saving', 'Keuze opslaan.');
     return this.sync();
   }
 }
@@ -205,3 +206,4 @@ export class WorkspaceSync {
 export function isWorkspace(value: unknown): value is Workspace {
   try { workspace(value); return true; } catch { return false; }
 }
+

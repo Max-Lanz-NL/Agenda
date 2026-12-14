@@ -18,12 +18,14 @@ export type { Preferences } from '../lib/workspace';
 
 type Calendar = typeof defaults[number];
 export const defaultProfileName = 'Mijn account';
-export function SettingsPanel({ preferences, setPreferences, sync }: { preferences: Preferences; setPreferences: Dispatch<SetStateAction<Preferences>>; sync: ReturnType<typeof useWorkspace> }) {
+export function SettingsPanel({ preferences, setPreferences, sync, restartOnboarding }: { preferences: Preferences; setPreferences: Dispatch<SetStateAction<Preferences>>; sync: ReturnType<typeof useWorkspace>; restartOnboarding?: () => void }) {
   return <div className="card form-card form-grid"><h2>Weergave</h2>
     <label className="check"><input type="checkbox" checked={preferences.group} onChange={e => setPreferences(current => ({ ...current, group: e.target.checked }))} />Schooluren samenvoegen</label>
     <label className="check"><input type="checkbox" checked={preferences.dark} onChange={e => setPreferences(current => ({ ...current, dark: e.target.checked }))} />Donkere modus</label>
     <h2>Account</h2><label>Profielnaam<input type="text" maxLength={60} value={preferences.displayName ?? defaultProfileName} onChange={event => setPreferences(current => ({ ...current, displayName: event.target.value }))} onBlur={event => { const displayName = event.target.value.trim() || defaultProfileName; setPreferences(current => ({ ...current, displayName })); }} /></label>
     <AccountPanel sync={sync} />
+    <h2>Aan de slag</h2><p>Doorloop de uitleg en richt je agenda stap voor stap in.</p>
+    <button className="control" disabled={!restartOnboarding} onClick={restartOnboarding}>Onboarding opnieuw starten</button>
     <InstallApp />
   </div>;
 }
@@ -58,7 +60,7 @@ function IconPicker({ calendar, onChange }: { calendar: Calendar; onChange: (ico
       aria-expanded={open} aria-haspopup="dialog" title="Icoon wijzigen" style={{ color: calendar.color, background: calendar.background }}
       onClick={() => { setQuery(''); setOpen(current => !current); }}><Icon aria-hidden="true" /></button>
     {open && <div className="icon-picker-popup card" role="dialog" aria-label="Agenda-icoon kiezen">
-      <label className="icon-picker-search"><Search aria-hidden="true" /><input autoFocus type="search" placeholder="Zoek een icoon…" aria-label="Zoek een icoon" value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <label className="icon-picker-search"><Search aria-hidden="true" /><input autoFocus type="search" placeholder="Zoek een icoon." aria-label="Zoek een icoon" value={query} onChange={event => setQuery(event.target.value)} /></label>
       {options.length ? <div className="icon-picker-grid">{options.map(([id, { Icon: OptionIcon, label }]) =>
         <button key={id} type="button" title={label} aria-label={label} aria-pressed={id === (calendar.icon || '')}
           onClick={() => { onChange(id || undefined); close(); }}><OptionIcon aria-hidden="true" /></button>
@@ -119,7 +121,7 @@ function CalendarColorPicker({ calendar, onChange }: { calendar: Calendar; onCha
   </div>;
 }
 
-export function Calendars({ calendars, setCalendars, setEvents }: { calendars: Calendar[]; setCalendars: Dispatch<SetStateAction<Calendar[]>>; setEvents: Dispatch<SetStateAction<Event[]>> }) {
+export function Calendars({ calendars, setCalendars, setEvents, onSchoolConnected, onboarding = false }: { calendars: Calendar[]; setCalendars: Dispatch<SetStateAction<Calendar[]>>; setEvents: Dispatch<SetStateAction<Event[]>>; onSchoolConnected?: () => void; onboarding?: boolean }) {
   const [feed, setFeed] = useState('');
   const [destination, setDestination] = useState('school');
   const [status, setStatus] = useState('');
@@ -135,15 +137,16 @@ export function Calendars({ calendars, setCalendars, setEvents }: { calendars: C
       const end = lesson.endDate.toJSDate();
       if (key(start) !== key(end) || +end <= +start) return [];
       const clock = (value: Date) => value.toTimeString().slice(0, 5);
-      return [{ id: prefix + lesson.uid + ':' + lesson.startDate.toString(), title: lesson.summary || 'Les', day: key(start), start: clock(start), end: clock(end), calendar: calendar.id, location: lesson.location, note: lesson.description, source: 'Magister · ICS', original: item.toString() }];
+      return [{ id: prefix + lesson.uid + ':' + lesson.startDate.toString(), title: lesson.summary || 'Les', day: key(start), start: clock(start), end: clock(end), calendar: calendar.id, location: lesson.location, note: lesson.description, source: 'Magister � ICS', original: item.toString() }];
     });
     if (!entries.length) throw new Error('Geen afzonderlijke lessen gevonden in dit ICS-bestand.');
     const ids = new Set(entries.map(entry => entry.id));
     setEvents(current => [...current.filter(item => !ids.has(item.id)), ...new Map(entries.map(entry => [entry.id, entry])).values()]);
+    onSchoolConnected?.();
     setStatus(entries.length + ' afspraken ingelezen in ' + calendar.title + '. Terugkerende reeksen en meerdaagse afspraken worden overgeslagen.');
   }
   return <div className="settings-grid feature-grid">
-    <section className="card form-card form-grid"><div className="panel-heading"><span><CalendarDays /></span><h2>Mijn agenda’s</h2></div>
+    {!onboarding && <section className="card form-card form-grid"><div className="panel-heading"><span><CalendarDays /></span><h2>Mijn agenda's</h2></div>
       {calendars.map(calendar => <div className="calendar-setting" key={calendar.id}>
         <IconPicker calendar={calendar} onChange={icon => setCalendars(items => items.map(item => item.id === calendar.id ? { ...item, icon } : item))} />
         <label className="calendar-visibility">
@@ -153,12 +156,13 @@ export function Calendars({ calendars, setCalendars, setEvents }: { calendars: C
         <CalendarColorPicker calendar={calendar} onChange={color => setCalendars(items => items.map(item => item.id === calendar.id ? { ...item, color, background: color + '24' } : item))} />
       </div>)}
       <form className="wrap" onSubmit={e => { e.preventDefault(); const title = String(new FormData(e.currentTarget).get('title')).trim(); if (title) setCalendars(items => [...items, { ...defaults[2], title, id: crypto.randomUUID() }]); e.currentTarget.reset(); }}><input name="title" placeholder="Naam nieuwe agenda" aria-label="Naam nieuwe agenda" required /><button className="primary">Toevoegen</button></form>
-    </section>
-    <section className="card form-card form-grid"><div className="panel-heading"><span><Globe2 /></span><h2>Externe agenda’s</h2></div><div className="provider"><b>Google Calendar</b><span>Niet geconfigureerd</span></div><div className="provider"><b>Microsoft Outlook</b><span>Niet geconfigureerd</span></div><div className="provider"><b>Apple iCloud</b><span>Niet geconfigureerd</span></div>
+    </section>}
+    <section className="card form-card form-grid"><div className="panel-heading"><span><Globe2 /></span><h2>{onboarding ? 'Schoolrooster koppelen' : 'Externe agenda's'}</h2></div>{!onboarding && <><div className="provider"><b>Google Calendar</b><span>Niet geconfigureerd</span></div><div className="provider"><b>Microsoft Outlook</b><span>Niet geconfigureerd</span></div><div className="provider"><b>Apple iCloud</b><span>Niet geconfigureerd</span></div></>}
       <label>Importeren naar<select value={destination} onChange={e => setDestination(e.target.value)}>{calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.title}</option>)}</select></label>
-      <form className="form-grid" onSubmit={async e => { e.preventDefault(); setStatus('Lessen ophalen…'); try {
+      <form className="form-grid" onSubmit={async e => { e.preventDefault(); setStatus('Lessen ophalen.'); try {
         if (cloud) {
           await feedRequest({ action: 'connect', url: feed, calendar: destination });
+          onSchoolConnected?.();
           setFeed(''); setStatus('Rooster gekoppeld. Het wordt bijgewerkt bij gebruik van de app.');
           return;
         }
@@ -167,7 +171,7 @@ export function Calendars({ calendars, setCalendars, setEvents }: { calendars: C
         });
         if (!response.ok) throw new Error();
         await importText(await response.text());
-      } catch { setStatus('De link kon niet worden ingelezen. Download het ICS-bestand en importeer het hieronder.'); } }}><label>Magister iCalendar-link<input type="url" value={feed} onChange={e => setFeed(e.target.value)} placeholder="https://…" required /></label><button className="control">{cloud ? "Rooster koppelen" : "Lessen ophalen"}</button></form>
+      } catch { setStatus('De link kon niet worden ingelezen. Download het ICS-bestand en importeer het hieronder.'); } }}><label>Magister iCalendar-link<input type="url" value={feed} onChange={e => setFeed(e.target.value)} placeholder="https://." required /></label><button className="control">{cloud ? "Rooster koppelen" : "Lessen ophalen"}</button></form>
       <FeedConnections />
       <label>ICS-bestand importeren<input type="file" accept=".ics,text/calendar" onChange={async e => { const file = e.target.files?.[0]; if (file) try { await importText(await file.text()); } catch { setStatus('Het bestand bevat geen leesbare afzonderlijke lessen.'); } e.target.value = ''; }} /></label><p role="status">{status}</p>
     </section>
@@ -177,7 +181,7 @@ export function Calendars({ calendars, setCalendars, setEvents }: { calendars: C
 type SlotDay = { day: string; slots: string[]; busy?: true };
 export function PublicAvailability({ token }: { token: string }) {
   const [rows, setRows] = useState<SlotDay[]>([]);
-  const [status, setStatus] = useState('Beschikbaarheid laden…');
+  const [status, setStatus] = useState('Beschikbaarheid laden.');
   useEffect(() => {
     let active = true;
     fetch('/api/available?token=' + encodeURIComponent(token), { cache: 'no-store' }).then(async response => {
@@ -193,7 +197,7 @@ export function PublicAvailability({ token }: { token: string }) {
 }
 
 function SlotList({ rows }: { rows: SlotDay[] }) {
-  return <div className="slot-list">{rows.map(({ day, slots }) => <div key={day}><b>{format(day, { weekday: 'long', day: 'numeric', month: 'long' })}</b><span>{slots.length ? slots.join(' · ') : 'Geen vrije tijd'}</span></div>)}</div>;
+  return <div className="slot-list">{rows.map(({ day, slots }) => <div key={day}><b>{format(day, { weekday: 'long', day: 'numeric', month: 'long' })}</b><span>{slots.length ? slots.join(' � ') : 'Geen vrije tijd'}</span></div>)}</div>;
 }
 
 type ShareLink = { token: string; expires_at: string; name?: string | null; revokeKey?: string };
@@ -242,7 +246,7 @@ function ShareCalendar({ from, to, onChange }: { from: string; to: string; onCha
   </div>;
 }
 
-export function Availability({ calendars, events, day }: { calendars: Calendar[]; events: Event[]; day: string }) {
+export function Availability({ calendars, events, day, onShared }: { calendars: Calendar[]; events: Event[]; day: string; onShared?: () => void }) {
   const [from, setFrom] = useState(day);
   const [to, setTo] = useState(add(day, 6));
   const [start, setStart] = useState('15:00');
@@ -264,7 +268,7 @@ export function Availability({ calendars, events, day }: { calendars: Calendar[]
     const weekday = new Date(cursor + 'T12:00:00').getDay();
     if (days.includes(weekday)) rows.push({ day: cursor, slots: freeBlocks(considered, cursor, start, end, minimum, buffer) });
   }
-  const message = ['Mijn vrije tijden', ...rows.filter(row => row.slots.length).map(row => format(row.day, { weekday: 'short', day: 'numeric', month: 'short' }) + ' — ' + row.slots.join(', '))].join('\n');
+  const message = ['Mijn vrije tijden', ...rows.filter(row => row.slots.length).map(row => format(row.day, { weekday: 'short', day: 'numeric', month: 'short' }) + ' - ' + row.slots.join(', '))].join('\n');
   const shareUrl = (token: string) => location.origin + '/?vrij=' + token;
 
   useEffect(() => {
@@ -279,7 +283,7 @@ export function Availability({ calendars, events, day }: { calendars: Calendar[]
   }, []);
 
   async function copy(value: string) {
-    try { await navigator.clipboard.writeText(value); setStatus('Gekopieerd.'); } catch { setStatus('Kopiëren is niet beschikbaar in deze browser.'); }
+    try { await navigator.clipboard.writeText(value); setStatus('Gekopieerd.'); } catch { setStatus('Kopi�ren is niet beschikbaar in deze browser.'); }
   }
 
   async function publish() {
@@ -308,6 +312,7 @@ export function Availability({ calendars, events, day }: { calendars: Calendar[]
       setLinkName('');
       nameDialog.current?.close();
       setStatus('Agendalink aangemaakt.');
+      onShared?.();
     } catch { setStatus('De agendalink kon niet worden aangemaakt.'); }
     finally { setSaving(false); }
   }
@@ -331,13 +336,13 @@ export function Availability({ calendars, events, day }: { calendars: Calendar[]
   return <div className="availability-layout">
     <section className="card form-card form-grid availability-link-card">
       <div className="panel-heading"><span><Link2 /></span><h2>Agendalink delen</h2></div>
-      <p>Bezoekers zien alleen bezette tijden in één kleur. De link gebruikt je gekozen periode, dagen en agenda’s en toont een momentopname.</p>
+      <p>Bezoekers zien alleen bezette tijden in ��n kleur. De link gebruikt je gekozen periode, dagen en agenda's en toont een momentopname.</p>
       {!cloud && <p>Deze lokale link werkt op deze computer zolang de agenda-app draait.</p>}
         <div className="wrap">
 
           <div className="share-period-field"><span>Te delen periode</span>
         <details className="share-period">
-          <summary className="control"><CalendarDays aria-hidden="true" /><span>{from && to ? format(from, { day: 'numeric', month: 'short' }) + (to !== from ? ' – ' + format(to, { day: 'numeric', month: 'short' }) : '') : 'Kies datums'}</span><ChevronDown aria-hidden="true" /></summary>
+          <summary className="control"><CalendarDays aria-hidden="true" /><span>{from && to ? format(from, { day: 'numeric', month: 'short' }) + (to !== from ? ' - ' + format(to, { day: 'numeric', month: 'short' }) : '') : 'Kies datums'}</span><ChevronDown aria-hidden="true" /></summary>
           <div className="card share-period-menu">
             <div className="share-period-presets" aria-label="Snel een periode kiezen">
               {[[1, '1 dag'], [7, '1 week'], [30, '1 maand']].map(([length, label]) => {
@@ -361,13 +366,13 @@ export function Availability({ calendars, events, day }: { calendars: Calendar[]
           {status && <p role="status">{status}</p>}
           <div className="dialog-actions">
             <button className="control" type="button" disabled={saving} onClick={() => nameDialog.current?.close()}>Annuleren</button>
-            <button className="primary" type="submit" disabled={saving || !linkName.trim()}>{saving ? 'Aanmaken…' : 'Link aanmaken'}</button>
+            <button className="primary" type="submit" disabled={saving || !linkName.trim()}>{saving ? 'Aanmaken.' : 'Link aanmaken'}</button>
           </div>
         </form>
       </dialog>
         {links.map(link => <div className="availability-link-row" key={link.token}>
           <div className="availability-link-label"><strong title={link.name || 'Naamloze link'}>{link.name || 'Naamloze link'}</strong><small><span className="link-expiry-prefix">Geldig </span>tot {new Date(link.expires_at).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}</small></div>
-          <button className="control link-row-action" title="Kopiëren" aria-label="Link kopiëren" onClick={() => copy(shareUrl(link.token))}><Copy aria-hidden="true" /><span>Kopiëren</span></button>
+          <button className="control link-row-action" title="Kopi�ren" aria-label="Link kopi�ren" onClick={() => copy(shareUrl(link.token))}><Copy aria-hidden="true" /><span>Kopi�ren</span></button>
           <button className="danger link-row-action" title="Intrekken" aria-label="Link intrekken" onClick={() => revoke(link)}><Unlink2 aria-hidden="true" /><span>Intrekken</span></button>
         </div>)}
       <p role="status">{status}</p>
@@ -386,22 +391,23 @@ export function Availability({ calendars, events, day }: { calendars: Calendar[]
     <div className="two"><label>Minimale duur (min)<input type="number" min={15} max={720} value={minimum} onChange={e => setMinimum(e.target.valueAsNumber || 0)} /></label><label>Buffer (min)<input type="number" min={0} max={120} value={buffer} onChange={e => setBuffer(e.target.valueAsNumber || 0)} /></label></div>
     </div>
     <fieldset><legend>Dagen</legend><div className="wrap">{['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'].map((label, index) => { const n = (index + 1) % 7; return <label className="check" key={n}><input type="checkbox" checked={days.includes(n)} onChange={e => setDays(current => e.target.checked ? [...current, n] : current.filter(item => item !== n))} />{label}</label>; })}</div></fieldset>
-    <fieldset><legend>Agenda’s</legend><div className="wrap">{calendars.map(calendar => <label className="check" key={calendar.id}><input type="checkbox" checked={included.includes(calendar.id)} onChange={e => setIncluded(current => e.target.checked ? [...current, calendar.id] : current.filter(id => id !== calendar.id))} /><span className="availability-dot" style={{ background: calendar.color }} aria-hidden="true" />{calendar.title}</label>)}</div></fieldset>
+    <fieldset><legend>Agenda's</legend><div className="wrap">{calendars.map(calendar => <label className="check" key={calendar.id}><input type="checkbox" checked={included.includes(calendar.id)} onChange={e => setIncluded(current => e.target.checked ? [...current, calendar.id] : current.filter(id => id !== calendar.id))} /><span className="availability-dot" style={{ background: calendar.color }} aria-hidden="true" />{calendar.title}</label>)}</div></fieldset>
     {!valid && <p>Kies een geldige periode van maximaal 62 dagen en controleer de tijden en duur.</p>}
   </section><section className="card form-card form-grid"><div className="panel-heading"><span><Link2 /></span><h2>Vrije tijden</h2><small>{rows.reduce((total, row) => total + row.slots.length, 0)} blokken</small></div>
     {rows.length ? <div className="availability-results">{rows.map(({ day, slots }) => <div className="availability-day" key={day}>
-      <div className="availability-date"><span>{day.slice(-2)}</span><b>{format(day, { weekday: 'long', month: 'short' }).replace(/\s+/g, ' · ')}</b></div>
+      <div className="availability-date"><span>{day.slice(-2)}</span><b>{format(day, { weekday: 'long', month: 'short' }).replace(/\s+/g, ' � ')}</b></div>
       {slots.length ? <div className="availability-slots">{slots.map(slot => {
-        const [start, end] = slot.split(' – ');
+        const [start, end] = slot.split(' - ');
         const duration = minutes(end) - minutes(start);
         const hours = Math.floor(duration / 60);
         const remainder = duration % 60;
         return <div className="availability-slot" key={slot}><span>{slot}</span><small>{hours ? hours + ' u' : ''}{remainder ? (hours ? ' ' : '') + remainder + ' min' : ''}</small></div>;
       })}</div> : <small>Geen vrije tijd</small>}
-    </div>)}</div> : <p>Kies een geldige periode en minstens één dag om vrije tijden te zien.</p>}
+    </div>)}</div> : <p>Kies een geldige periode en minstens ��n dag om vrije tijden te zien.</p>}
     <div className="availability-sharing">
-    <div className="wrap"><button className="primary row" disabled={!rows.length} onClick={() => copy(message)}><Copy />Kopiëren</button><a className="control row" href={rows.length ? 'https://wa.me/?text=' + encodeURIComponent(message) : undefined} target="_blank" rel="noreferrer">WhatsApp</a><button className="control row" disabled={!rows.length} onClick={async () => { if (!navigator.share) { setStatus('Delen via andere apps is niet beschikbaar in deze browser.'); return; } try { await navigator.share({ text: message }); } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('Delen is mislukt.'); } }}><Share2 />Delen</button></div>
+    <div className="wrap"><button className="primary row" disabled={!rows.length} onClick={() => copy(message)}><Copy />Kopi�ren</button><a className="control row" href={rows.length ? 'https://wa.me/?text=' + encodeURIComponent(message) : undefined} target="_blank" rel="noreferrer">WhatsApp</a><button className="control row" disabled={!rows.length} onClick={async () => { if (!navigator.share) { setStatus('Delen via andere apps is niet beschikbaar in deze browser.'); return; } try { await navigator.share({ text: message }); } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('Delen is mislukt.'); } }}><Share2 />Delen</button></div>
     </div>
   </section></div>;
 }
+
 
