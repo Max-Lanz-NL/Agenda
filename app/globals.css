@@ -573,3 +573,45 @@ input[type=checkbox]{accent-color:var(--accent)}
 .day-column:nth-last-of-type(-n+2) .school-details { left: auto; right: 4px; }
 .calendar.single .school-details { left: 4px; right: auto; width: min(285px, calc(100% - 8px)); }
 
+/* Keep the planner in view and secondary controls compact. */
+.topbar { flex-wrap: wrap; column-gap: 16px; row-gap: 6px; margin-bottom: 14px; }
+.period h1 { margin-left: 4px; }
+.sync-indicator { display: flex; align-items: center; gap: 5px; width: 100%; justify-content: flex-end; color: var(--muted); font-size: .73rem; min-height: 18px; }
+.sync-indicator svg { width: 13px; height: 13px; flex: none; }
+.sync-indicator.sync-saved svg { color: #43856b; }
+.getting-started { display: flex; align-items: center; gap: 16px; padding: 12px 16px; margin-bottom: 16px; }
+.getting-started .card-heading { margin: 0; gap: 14px; flex: none; }
+.getting-started .card-heading h2 { font-size: .9rem; }
+.getting-started .card-heading p { margin-top: 3px; font-size: .72rem; }
+.getting-started-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.getting-started-item { display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: var(--soft); }
+.getting-started-item strong { font-size: .78rem; }
+.getting-started-item > svg { position: static; width: 16px; height: 16px; flex: none; }
+.getting-started-item > svg:last-child { margin-left: 4px; }
+.toolbar { margin-bottom: 14px; }
+.availability-slot { gap: 12px; }
+.availability-sharing > p, .sharing-period { color: var(--muted); font-size: .8rem; }
+.local-input { display: block; min-width: 0; }
+.local-input > input { width: 100%; font-variant-numeric: tabular-nums; }
+.local-input-control { display: flex; position: relative; width: 100%; align-items: center; }
+.local-input-control > input:first-child { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.local-input-control:has(.date-picker-button) > input:first-child { padding-right: 42px; }
+.date-picker-button { position: absolute; right: 2px; min-width: 36px; min-height: 36px; display: grid; place-items: center; color: var(--muted); }
+.date-picker-button svg { width: 17px; height: 17px; }
+.local-input-control > .native-date-picker { position: absolute; opacity: 0; pointer-events: none; width: 1px; min-height: 1px; height: 1px; padding: 0; bottom: 0; }
+.local-input-control.date-popup { position: absolute; top: calc(100% + 8px); left: 0; width: 195px; }
+.input-error { display: block; color: #b43847; font-size: .75rem; margin-top: 4px; }
+input[aria-invalid=true] { border-color: #b43847; }
+.availability-link-card { order: 3; }
+@media (max-width: 1200px) {
+  .getting-started { align-items: flex-start; flex-direction: column; gap: 9px; }
+  .getting-started .card-heading { width: 100%; }
+}
+@media (max-width: 650px) {
+  .getting-started { padding: 10px 12px; }
+  .getting-started-item { min-height: 42px; }
+  .sync-indicator { justify-content: flex-start; }
+  .toolbar-nav { justify-content: flex-end; }
+  .availability-layout { gap: 12px; }
+}
+

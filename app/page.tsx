@@ -5,6 +5,7 @@ import { ArrowRight, Bell, Calendar, CalendarCheck, CalendarDays, ChevronDown, C
 import { add, changeMonth, date, defaults, eventNote, format, initialDay, key, labels, minutes, monday, monthStart, nextEvents, time, type Event } from '../lib/calendar';
 import { Availability, SettingsPanel, Calendars, PublicAvailability, defaultProfileName } from './panels';
 
+import { LocalInput } from './local-input';
 import { FeedRefresh } from './feed-connections';
 import { Friends } from './friends';
 import { resolveCalendarIcon } from '../lib/calendar-icons';
@@ -58,7 +59,8 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
 
 export default function Agenda() {
   const [navigationCollapsed, setNavigationCollapsed] = useState(false);
-  const [detailsCollapsed, setDetailsCollapsed] = useState(false);
+  const [detailsCollapsed, setDetailsCollapsed] = useState(true);
+  useEffect(() => { setDetailsCollapsed(window.matchMedia('(max-width: 1200px)').matches); }, []);
   const [expandedSchool, setExpandedSchool] = useState<string | null>(null);
   const [preview, setPreview] = useState<Event | null>(null);
   const gesture = useRef<{ event: Event; mode: 'move' | 'resize'; y: number; offset: number } | null>(null);
@@ -170,10 +172,11 @@ export default function Agenda() {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!edit) return;
-    if (edit.end <= edit.start || !edit.title.trim()) {
+    if (!edit.day || !edit.start || !edit.end || edit.end <= edit.start || !edit.title.trim()) {
       const field = event.currentTarget.elements.namedItem('end') as HTMLInputElement;
       field.setCustomValidity('Kies een eindtijd na de begintijd en geef de afspraak een naam.');
       field.reportValidity();
+      field.setCustomValidity('');
       return;
     }
     const saved = { ...edit, title: edit.title.trim(), id: edit.id || crypto.randomUUID() };
@@ -272,10 +275,10 @@ export default function Agenda() {
       <header className="topbar">
         <div className="period row">
           <button className="control sidebar-toggle" aria-label="Navigatie" aria-controls="agenda-navigation" aria-expanded={!navigationCollapsed} onClick={() => { setNavigationCollapsed(value => !value); setMenu(''); }}><PanelLeft /></button>
-          {page === 'Home' && <><button className="control" aria-label="Vorige periode" onClick={() => shift(-1)}><ChevronLeft /></button><button className="control" aria-label="Volgende periode" onClick={() => shift(1)}><ChevronRight /></button></>}
+          
           <h1>{page === 'Home' ? format(day, { month: 'long', year: 'numeric' }) : page}</h1>
           {page === 'Home' && <button aria-label="Kies datum" onClick={() => setMenu(menu === 'date' ? '' : 'date')}><ChevronDown /></button>}
-          {menu === 'date' && <input className="date-popup" type="date" value={day} onChange={e => { if (e.target.value) selectDay(e.target.value); setMenu(''); }} />}
+          {menu === 'date' && <LocalInput className="date-popup" kind="date" value={day} onChange={value => { if (value) { selectDay(value); setMenu(''); } }} />}
         </div>
         <div className="top-actions row">
           <div className="search"><Search /><input aria-label="Zoeken in Agenda" placeholder="Zoeken in Agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
@@ -296,10 +299,11 @@ export default function Agenda() {
             </div>}</div>
           {page === 'Vrienden'
             ? <button className="primary row" onClick={() => setMenu('friend-invite')}><UserPlus aria-hidden="true" />Uitnodiging maken</button>
-            : <button className="primary row" onClick={() => create()}><Plus /> Maken</button>}
+            : <button className="primary row" onClick={() => create()}><Plus /> Nieuwe afspraak</button>}
         </div>
+        {!['error', 'offline', 'conflict'].includes(sync.status) && <span className={'sync-indicator sync-' + sync.status} title={sync.message} role="status"><CircleCheck aria-hidden="true" /><span>{sync.status === 'saved' ? 'Opgeslagen' : sync.message}</span></span>}
       </header>
-      <div className={'sync-banner sync-' + sync.status}>
+      {['error', 'offline', 'conflict'].includes(sync.status) && <div className={'sync-banner sync-' + sync.status}>
         <p role="status">{sync.message}</p>
         <div className="wrap">
           {!sync.user && <button className="text-button" onClick={() => setPage('Instellingen')}>Op andere apparaten gebruiken</button>}
@@ -310,12 +314,12 @@ export default function Agenda() {
             <button className="control" onClick={() => void sync.resolve(false)}>Cloudversie laden</button>
           </>}
         </div>
-      </div>
+      </div>}
       {page === 'Home' && sync.user && <GettingStarted sync={sync} createEvent={() => create()} openSchool={() => setPage("Agenda’s")} openSharing={() => setPage('Beschikbaarheid')} />}
       {page === 'Home' ? <div className={detailsCollapsed ? "dashboard details-collapsed" : "dashboard"}>
         <section className="planner">
           <div className="toolbar"><div className="tabs">{views.map(({ title, icon: Icon }) => <button key={title} aria-pressed={view === title} className={view === title ? 'selected' : ''} onClick={() => setView(title)}><Icon /><span>{title}</span></button>)}</div>
-            <div className="row toolbar-nav"><button className="control sidebar-toggle" aria-label="Zijpaneel" aria-controls="agenda-details" aria-expanded={!detailsCollapsed} onClick={() => setDetailsCollapsed(value => !value)}><PanelRight /></button><button className="control today" onClick={() => selectDay(key(new Date()))}>Vandaag</button><button className="control" aria-label="Vorige" onClick={() => shift(-1)}><ChevronLeft /></button><button className="control" aria-label="Volgende" onClick={() => shift(1)}><ChevronRight /></button></div>
+            <div className="row toolbar-nav"><button className="control sidebar-toggle" aria-label="Kalenderdetails tonen of verbergen" aria-controls="agenda-details" aria-expanded={!detailsCollapsed} onClick={() => setDetailsCollapsed(value => !value)}><PanelRight /></button><button className="control today" onClick={() => selectDay(key(new Date()))}>Vandaag</button><button className="control" aria-label="Vorige" onClick={() => shift(-1)}><ChevronLeft /></button><button className="control" aria-label="Volgende" onClick={() => shift(1)}><ChevronRight /></button></div>
           </div>
           {view === 'Maand' ? <Month selected={day} month={day} select={d => { selectDay(d); setView('Dag'); }} events={visible} calendars={calendars} groupSchool={preferences.group} large /> : view === 'Lijst' ? <div className="card list-view">{selectedDayEvents.length ? selectedDayEvents.map(event => <button key={event.id} onClick={() => show(event)}><b>{event.title}</b><span>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })} · {event.start} – {event.end}</span></button>) : <p>Geen afspraken op deze datum.</p>}</div> : <div className="calendar-scroll" role="region" aria-label={view + "kalender"} tabIndex={0}>
             <div className={'calendar ' + (view === 'Dag' ? 'single' : '')} style={{ '--columns': days.length } as React.CSSProperties}>
@@ -357,7 +361,7 @@ export default function Agenda() {
         </section>
         <aside id="agenda-details" className="right-panel" hidden={detailsCollapsed}>
           <Month selected={day} month={mini} select={selectDay} shift={n => setMini(changeMonth(mini, n))} events={visible} />
-          <section className="card upcoming"><div className="card-heading"><h2>Aankomende events</h2><button className="text-button" onClick={() => { setView('Lijst'); selectDay(upcomingCards[0]?.event.day || day); }}>Naar lijst <ArrowRight /></button></div>
+          <section className="card upcoming"><div className="card-heading"><h2>Komende afspraken</h2><button className="text-button" onClick={() => { setView('Lijst'); selectDay(upcomingCards[0]?.event.day || day); }}>Naar lijst <ArrowRight /></button></div>
             {upcomingCards.length ? upcomingCards.map(({ event, lessons }) => { const Icon = resolveCalendarIcon(calendars.find(item => item.id === event.calendar)?.icon) || eventIcon(event); const calendar = calendars.find(item => item.id === event.calendar)!; return <button key={event.id} className="upcoming-item" onClick={() => lessons ? setLessons(lessons) : show(event)}><span className="event-icon" style={{ color: calendar.color, background: calendar.background }}><Icon /></span><span><b>{event.title}</b><small>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })}, {event.start} – {event.end}</small></span></button>; }) : <p>Geen komende afspraken.</p>}
           </section>
           <button className="share-card" onClick={() => setPage('Beschikbaarheid')}><span className="share-icon"><Link2 /></span><span><b>Beschikbaarheid delen</b><small>Deel je vrije tijden met een link</small></span><ChevronRight /></button>
@@ -407,8 +411,8 @@ export default function Agenda() {
       {edit?.source === "Voorstel" ? <div className="form-grid"><b>{edit.title}</b><p>{edit.day} · {edit.start} – {edit.end}</p>{edit.note && <p>{edit.note}</p>}</div> : edit ? <form className="form-grid" onSubmit={save}>
         {edit.source && <p>Bron: {edit.source}</p>}
         <label>Titel<input autoFocus required value={edit.title} onChange={e => { setEdit({ ...edit, title: e.target.value }); (e.target.form?.elements.namedItem('end') as HTMLInputElement | null)?.setCustomValidity(''); }} /></label>
-        <label>Datum<input required type="date" value={edit.day} onChange={e => setEdit({ ...edit, day: e.target.value })} /></label>
-        <div className="two"><label>Begintijd<input required type="time" value={edit.start} onChange={e => { setEdit({ ...edit, start: e.target.value }); (e.target.form?.elements.namedItem('end') as HTMLInputElement | null)?.setCustomValidity(''); }} /></label><label>Eindtijd<input required name="end" type="time" value={edit.end} onChange={e => { e.target.setCustomValidity(''); setEdit({ ...edit, end: e.target.value }); }} /></label></div>
+        <label>Datum<LocalInput required kind="date" value={edit.day} onChange={value => setEdit({ ...edit, day: value })} /></label>
+        <div className="two"><label>Begintijd<LocalInput required kind="time" value={edit.start} onChange={value => setEdit({ ...edit, start: value })} /></label><label>Eindtijd<LocalInput required name="end" kind="time" value={edit.end} onChange={value => setEdit({ ...edit, end: value })} /></label></div>
         <label>Agenda<select value={edit.calendar} onChange={e => setEdit({ ...edit, calendar: e.target.value })}>{calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.title}</option>)}</select></label>
         <label>Locatie<input value={edit.location || ''} onChange={e => setEdit({ ...edit, location: e.target.value })} /></label>
         <label>Notities<textarea rows={2} value={eventNote(edit)} onChange={e => setEdit({ ...edit, note: e.target.value })} /></label>

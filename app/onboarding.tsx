@@ -86,8 +86,7 @@ export function GettingStarted({ sync, createEvent, openSchool, openSharing }: {
   if (!state || state.status === 'active' || state.dismissed || count === 3) return null;
   return <section className="card getting-started" aria-labelledby="getting-started-title">
     <div className="card-heading"><div><h2 id="getting-started-title">Aan de slag</h2><p>{count} van 3 afgerond · kies wat voor jou handig is</p></div><button aria-label="Aan de slag verbergen" onClick={() => updateOnboarding(sync, { dismissed: true })}><X /></button></div>
-    <progress value={count} max={3} aria-label="Voltooide starttaken" />
-    <div className="getting-started-grid">{cards.map(({ done, title, text, Icon, action }) => <button key={title} className="getting-started-item" disabled={done} onClick={action}><span className={done ? 'onboarding-success' : 'onboarding-badge'}>{done ? <Check /> : <Icon />}</span><strong>{title}</strong><small>{done ? 'Afgerond' : text}</small>{!done && <ArrowRight aria-hidden="true" />}</button>)}</div>
+    <div className="getting-started-grid">{cards.filter(card => !card.done).map(({ title, Icon, action }) => <button key={title} className="getting-started-item" onClick={action}><Icon aria-hidden="true" /><strong>{title}</strong><ArrowRight aria-hidden="true" /></button>)}</div>
   </section>;
 }
 

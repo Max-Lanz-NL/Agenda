@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Clock3, Copy, Globe2, Link2, Search, Share2, Unlink2 } from 'lucide-react';
+import { LocalInput } from './local-input';
 import { SharedWeek } from './shared-week';
 import { cloud, localBrowserKey } from '../lib/proposals';
 import { FeedConnections } from './feed-connections';
@@ -334,28 +335,44 @@ export function Availability({ calendars, events, day, onShared }: { calendars: 
     } catch { setStatus('De agendalink kon niet worden ingetrokken.'); }
   }
   return <div className="availability-layout">
+    <section className="card form-card form-grid"><div className="panel-heading"><span><Clock3 /></span><h2>1. Kies je beschikbaarheid</h2></div>
+    <div className="availability-section"><h3>Periode en tijden</h3>
+    <div className="availability-presets" aria-label="Snelle periodes">
+      {[['Vandaag', 0], ['Komende 7 dagen', 6], ['Komende 14 dagen', 13]].map(([label, days]) => <button type="button" key={label} className="control" onClick={() => {
+        const today = key(new Date());
+        setFrom(today);
+        setTo(add(today, Number(days)));
+      }}>{label}</button>)}
+    </div>
+    <div className="two"><label>Van<LocalInput kind="date" value={from} onChange={setFrom} /></label><label>Tot en met<LocalInput kind="date" value={to} onChange={setTo} /></label></div>
+    <div className="two"><label>Vanaf<LocalInput kind="time" value={start} onChange={setStart} /></label><label>Tot<LocalInput kind="time" value={end} onChange={setEnd} /></label></div>
+    <div className="two"><label>Minimale duur (min)<input type="number" min={15} max={720} value={minimum} onChange={e => setMinimum(e.target.valueAsNumber || 0)} /></label><label>Buffer (min)<input type="number" min={0} max={120} value={buffer} onChange={e => setBuffer(e.target.valueAsNumber || 0)} /></label></div>
+    </div>
+    <fieldset><legend>Dagen</legend><div className="wrap">{['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'].map((label, index) => { const n = (index + 1) % 7; return <label className="check" key={n}><input type="checkbox" checked={days.includes(n)} onChange={e => setDays(current => e.target.checked ? [...current, n] : current.filter(item => item !== n))} />{label}</label>; })}</div></fieldset>
+    <fieldset><legend>Agenda’s</legend><div className="wrap">{calendars.map(calendar => <label className="check" key={calendar.id}><input type="checkbox" checked={included.includes(calendar.id)} onChange={e => setIncluded(current => e.target.checked ? [...current, calendar.id] : current.filter(id => id !== calendar.id))} /><span className="availability-dot" style={{ background: calendar.color }} aria-hidden="true" />{calendar.title}</label>)}</div></fieldset>
+    {!valid && <p>Kies een geldige periode van maximaal 62 dagen en controleer de tijden en duur.</p>}
+  </section><section className="card form-card form-grid"><div className="panel-heading"><span><Link2 /></span><h2>2. Bekijk je vrije tijden</h2><small>{rows.reduce((total, row) => total + row.slots.length, 0)} blokken</small></div>
+    {rows.length ? <div className="availability-results">{rows.map(({ day, slots }) => <div className="availability-day" key={day}>
+      <div className="availability-date"><span>{day.slice(-2)}</span><b>{format(day, { weekday: 'long', month: 'short' }).replace(/\s+/g, ' · ')}</b></div>
+      {slots.length ? <div className="availability-slots">{slots.map(slot => {
+        const [start, end] = slot.split(' – ');
+        const duration = minutes(end) - minutes(start);
+        const hours = Math.floor(duration / 60);
+        const remainder = duration % 60;
+        return <div className="availability-slot" key={slot}><span>{slot}</span><small>{hours ? hours + ' u' : ''}{remainder ? (hours ? ' ' : '') + remainder + ' min' : ''}</small></div>;
+      })}</div> : <small>Geen vrije tijd</small>}
+    </div>)}</div> : <p>Kies een geldige periode en minstens één dag om vrije tijden te zien.</p>}
+    <div className="availability-sharing"><p>Vrije tijden als tekst versturen</p>
+    <div className="wrap"><button className="primary row" disabled={!rows.length} onClick={() => copy(message)}><Copy />Tijden kopiëren</button><a className="control row" href={rows.length ? 'https://wa.me/?text=' + encodeURIComponent(message) : undefined} target="_blank" rel="noreferrer">WhatsApp</a><button className="control row" disabled={!rows.length} onClick={async () => { if (!navigator.share) { setStatus('Delen via andere apps is niet beschikbaar in deze browser.'); return; } try { await navigator.share({ text: message }); } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('Delen is mislukt.'); } }}><Share2 />Delen</button></div>
+    </div>
+  </section>
     <section className="card form-card form-grid availability-link-card">
-      <div className="panel-heading"><span><Link2 /></span><h2>Agendalink delen</h2></div>
+      <div className="panel-heading"><span><Link2 /></span><h2>3. Deel je agenda</h2></div>
       <p>Bezoekers zien alleen bezette tijden in één kleur. De link gebruikt je gekozen periode, dagen en agenda’s en toont een momentopname.</p>
       {!cloud && <p>Deze lokale link werkt op deze computer zolang de agenda-app draait.</p>}
         <div className="wrap">
 
-          <div className="share-period-field"><span>Te delen periode</span>
-        <details className="share-period">
-          <summary className="control"><CalendarDays aria-hidden="true" /><span>{from && to ? format(from, { day: 'numeric', month: 'short' }) + (to !== from ? ' – ' + format(to, { day: 'numeric', month: 'short' }) : '') : 'Kies datums'}</span><ChevronDown aria-hidden="true" /></summary>
-          <div className="card share-period-menu">
-            <div className="share-period-presets" aria-label="Snel een periode kiezen">
-              {[[1, '1 dag'], [7, '1 week'], [30, '1 maand']].map(([length, label]) => {
-                const first = from || key(new Date());
-                const last = add(first, Number(length) - 1);
-                return <button key={label} type="button" aria-pressed={from === first && to === last}
-                  onClick={() => { setFrom(first); setTo(last); }}>{label}</button>;
-              })}
-            </div>
-            <ShareCalendar from={from} to={to} onChange={(first, last) => { setFrom(first); setTo(last); }} />
-          </div>
-        </details>
-          </div>
+          <p className="sharing-period">Gekozen periode: <strong>{from && to ? format(from, { day: 'numeric', month: 'short' }) + ' – ' + format(to, { day: 'numeric', month: 'short' }) : 'Kies eerst een geldige periode'}</strong></p>
           <label>Link verloopt na<select value={lifetime} onChange={e => setLifetime(Number(e.target.value))}><option value={1}>1 dag</option><option value={7}>7 dagen</option><option value={30}>30 dagen</option><option value={365}>1 jaar</option></select></label>
           <button className="primary row" disabled={saving || !rows.length || !included.length} onClick={() => { setStatus(''); setLinkName(''); nameDialog.current?.showModal(); }}><Link2 />Link aanmaken</button>
         </div>
@@ -377,37 +394,7 @@ export function Availability({ calendars, events, day, onShared }: { calendars: 
         </div>)}
       <p role="status">{status}</p>
     </section>
-    <section className="card form-card form-grid"><div className="panel-heading"><span><Clock3 /></span><h2>Beschikbaarheid instellen</h2></div>
-    <div className="availability-section"><h3>Periode en tijden</h3>
-    <div className="availability-presets" aria-label="Snelle periodes">
-      {[['Vandaag', 0], ['Komende 7 dagen', 6], ['Komende 14 dagen', 13]].map(([label, days]) => <button type="button" key={label} className="control" onClick={() => {
-        const today = key(new Date());
-        setFrom(today);
-        setTo(add(today, Number(days)));
-      }}>{label}</button>)}
-    </div>
-    <div className="two"><label>Van<input type="date" value={from} onChange={e => setFrom(e.target.value)} /></label><label>Tot en met<input type="date" value={to} onChange={e => setTo(e.target.value)} /></label></div>
-    <div className="two"><label>Vanaf<input type="time" value={start} onChange={e => setStart(e.target.value)} /></label><label>Tot<input type="time" value={end} onChange={e => setEnd(e.target.value)} /></label></div>
-    <div className="two"><label>Minimale duur (min)<input type="number" min={15} max={720} value={minimum} onChange={e => setMinimum(e.target.valueAsNumber || 0)} /></label><label>Buffer (min)<input type="number" min={0} max={120} value={buffer} onChange={e => setBuffer(e.target.valueAsNumber || 0)} /></label></div>
-    </div>
-    <fieldset><legend>Dagen</legend><div className="wrap">{['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'].map((label, index) => { const n = (index + 1) % 7; return <label className="check" key={n}><input type="checkbox" checked={days.includes(n)} onChange={e => setDays(current => e.target.checked ? [...current, n] : current.filter(item => item !== n))} />{label}</label>; })}</div></fieldset>
-    <fieldset><legend>Agenda’s</legend><div className="wrap">{calendars.map(calendar => <label className="check" key={calendar.id}><input type="checkbox" checked={included.includes(calendar.id)} onChange={e => setIncluded(current => e.target.checked ? [...current, calendar.id] : current.filter(id => id !== calendar.id))} /><span className="availability-dot" style={{ background: calendar.color }} aria-hidden="true" />{calendar.title}</label>)}</div></fieldset>
-    {!valid && <p>Kies een geldige periode van maximaal 62 dagen en controleer de tijden en duur.</p>}
-  </section><section className="card form-card form-grid"><div className="panel-heading"><span><Link2 /></span><h2>Vrije tijden</h2><small>{rows.reduce((total, row) => total + row.slots.length, 0)} blokken</small></div>
-    {rows.length ? <div className="availability-results">{rows.map(({ day, slots }) => <div className="availability-day" key={day}>
-      <div className="availability-date"><span>{day.slice(-2)}</span><b>{format(day, { weekday: 'long', month: 'short' }).replace(/\s+/g, ' · ')}</b></div>
-      {slots.length ? <div className="availability-slots">{slots.map(slot => {
-        const [start, end] = slot.split(' – ');
-        const duration = minutes(end) - minutes(start);
-        const hours = Math.floor(duration / 60);
-        const remainder = duration % 60;
-        return <div className="availability-slot" key={slot}><span>{slot}</span><small>{hours ? hours + ' u' : ''}{remainder ? (hours ? ' ' : '') + remainder + ' min' : ''}</small></div>;
-      })}</div> : <small>Geen vrije tijd</small>}
-    </div>)}</div> : <p>Kies een geldige periode en minstens één dag om vrije tijden te zien.</p>}
-    <div className="availability-sharing">
-    <div className="wrap"><button className="primary row" disabled={!rows.length} onClick={() => copy(message)}><Copy />Kopiëren</button><a className="control row" href={rows.length ? 'https://wa.me/?text=' + encodeURIComponent(message) : undefined} target="_blank" rel="noreferrer">WhatsApp</a><button className="control row" disabled={!rows.length} onClick={async () => { if (!navigator.share) { setStatus('Delen via andere apps is niet beschikbaar in deze browser.'); return; } try { await navigator.share({ text: message }); } catch (error) { if (!(error instanceof DOMException && error.name === 'AbortError')) setStatus('Delen is mislukt.'); } }}><Share2 />Delen</button></div>
-    </div>
-  </section></div>;
+</div>;
 }
 
 
