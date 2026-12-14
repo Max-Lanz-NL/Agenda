@@ -75,6 +75,7 @@ export default function Agenda() {
   const initials = profileName.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
   const completedTasks = tasks.filter(task => task.done).length;
   const [query, setQuery] = useState('');
+  const taskInput = useRef<HTMLInputElement>(null);
   const [menu, setMenu] = useState('');
   const [edit, setEdit] = useState<Event | null>(null);
   const [lessons, setLessons] = useState<Event[]>([]);
@@ -299,6 +300,7 @@ export default function Agenda() {
             </div>}</div>
           {page === 'Vrienden'
             ? <button className="primary row" onClick={() => setMenu('friend-invite')}><UserPlus aria-hidden="true" />Uitnodiging maken</button>
+            : page === 'Taken' ? <button className="primary row" onClick={() => taskInput.current?.focus()}><Plus />Nieuwe taak</button>
             : <button className="primary row" onClick={() => create()}><Plus /> Nieuwe afspraak</button>}
         </div>
         {!['error', 'offline', 'conflict'].includes(sync.status) && <span className={'sync-indicator sync-' + sync.status} title={sync.message} role="status"><CircleCheck aria-hidden="true" /><span>{sync.status === 'saved' ? 'Opgeslagen' : sync.message}</span></span>}
@@ -391,7 +393,7 @@ export default function Agenda() {
                   if (title) setTasks(current => [...current, { id: crypto.randomUUID(), title, done: false }]);
                   event.currentTarget.reset();
                 }}>
-                  <input name="task" aria-label="Nieuwe taak" placeholder="Nieuwe taak" required />
+                  <input ref={taskInput} name="task" aria-label="Nieuwe taak" placeholder="Nieuwe taak" required />
                   <button className="primary row"><Plus aria-hidden="true" />Toevoegen</button>
                 </form>}
                 {count > 0 ? <div className="task-list">{tasks.map((task, i) => task.done === done && <label className="check" key={task.id}>
