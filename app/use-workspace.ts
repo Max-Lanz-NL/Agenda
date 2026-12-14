@@ -16,7 +16,7 @@ function readCache(key: string): Cache | null {
 }
 
 export function useWorkspace() {
-  const [state, setState] = useState<SyncState>({ data: emptyWorkspace(), status: 'loading', message: 'Agenda laden.' });
+  const [state, setState] = useState<SyncState>({ data: emptyWorkspace(), status: 'loading', message: 'Agenda laden…' });
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<{ id: string; email: string; displayName?: string } | null>(null);
   const [recovering, setRecovering] = useState(false);

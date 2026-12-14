@@ -51,7 +51,7 @@ export function Onboarding({ sync, suspended, createEvent, openSharing, finish }
     <progress max={5} value={step} aria-label="Voortgang onboarding" />
     <p className="onboarding-step">{step ? 'Stap ' + step + ' van 5' : 'Een paar korte stappen. Jij kiest wat je invult.'}</p>
     <h2 id="onboarding-title" tabIndex={-1}>{titles[step]}</h2>
-    {step === 0 && <><p>Afspraken, taken en je schoolrooster op ��n plek. We helpen je op weg; alles kun je later aanpassen.</p><div className="onboarding-actions"><button className="control" onClick={close}>Overslaan</button><button className="primary row" onClick={() => patch({ step: 1 })}>Aan de slag<ArrowRight /></button></div></>}
+    {step === 0 && <><p>Afspraken, taken en je schoolrooster op één plek. We helpen je op weg; alles kun je later aanpassen.</p><div className="onboarding-actions"><button className="control" onClick={close}>Overslaan</button><button className="primary row" onClick={() => patch({ step: 1 })}>Aan de slag<ArrowRight /></button></div></>}
     {step === 1 && <form className="form-grid" onSubmit={event => { event.preventDefault(); const displayName = name.trim(); if (displayName) sync.setPreferences(current => ({ ...current, displayName, onboarding: { ...current.onboarding!, profileDone: true, step: 2 } })); }}>
       <p>Deze naam zie je in je agenda. {sync.user?.displayName && 'Je Google-profielnaam is alvast ingevuld.'}</p><label>Je naam<input required autoComplete="name" maxLength={60} value={name} onChange={event => setName(event.target.value)} /></label>{actions(true)}
     </form>}
@@ -61,13 +61,13 @@ export function Onboarding({ sync, suspended, createEvent, openSharing, finish }
       <div className="onboarding-calendar-fields"><label>Naam<input required maxLength={60} value={calendarName} onChange={event => setCalendarName(event.target.value)} /></label><label>Kleur<input type="color" value={color} onChange={event => setColor(event.target.value)} /></label></div>{actions(true)}
     </form>}
     {step === 3 && <><p>Optioneel: koppel je Magister iCalendar-link of importeer een ICS-bestand. Geen schoolrooster? Ga gerust verder.</p>
-      {progress.school && <p className="onboarding-success" role="status"><Check />Rooster gekoppeld of ge�mporteerd.</p>}
+      {progress.school && <p className="onboarding-success" role="status"><Check />Rooster gekoppeld of geïmporteerd.</p>}
       <Calendars onboarding calendars={calendars} setCalendars={sync.setCalendars} setEvents={sync.setEvents} onSchoolConnected={() => patch({ schoolDone: true })} />{actions()}
     </>}
     {step === 4 && <><p>Voeg iets toe dat echt in je agenda hoort. Je gebruikt het gewone afsprakenformulier.</p>
       {progress.event ? <p className="onboarding-success" role="status"><Check />Je eerste afspraak staat in je agenda.</p> : <button className="control row" onClick={createEvent}><Plus />Afspraak toevoegen</button>}{actions()}
     </>}
-    {step === 5 && <><p>Met een beschikbaarheidslink zien anderen alleen wanneer je bezet bent. Namen en details blijven priv�. Je kiest zelf de periode en kunt de link intrekken.</p>
+    {step === 5 && <><p>Met een beschikbaarheidslink zien anderen alleen wanneer je bezet bent. Namen en details blijven privé. Je kiest zelf de periode en kunt de link intrekken.</p>
       <button className="control row" onClick={() => { patch({ status: 'completed' }); openSharing(); }}><Link2 />Beschikbaarheid proberen</button>
       <div className="onboarding-actions"><button className="control" onClick={() => patch({ step: 4 })}>Terug</button><button className="primary" onClick={() => { patch({ status: 'completed' }); finish(); }}>Klaar, naar mijn agenda</button></div>
     </>}
@@ -85,7 +85,7 @@ export function GettingStarted({ sync, createEvent, openSchool, openSharing }: {
   const count = cards.filter(item => item.done).length;
   if (!state || state.status === 'active' || state.dismissed || count === 3) return null;
   return <section className="card getting-started" aria-labelledby="getting-started-title">
-    <div className="card-heading"><div><h2 id="getting-started-title">Aan de slag</h2><p>{count} van 3 afgerond � kies wat voor jou handig is</p></div><button aria-label="Aan de slag verbergen" onClick={() => updateOnboarding(sync, { dismissed: true })}><X /></button></div>
+    <div className="card-heading"><div><h2 id="getting-started-title">Aan de slag</h2><p>{count} van 3 afgerond · kies wat voor jou handig is</p></div><button aria-label="Aan de slag verbergen" onClick={() => updateOnboarding(sync, { dismissed: true })}><X /></button></div>
     <progress value={count} max={3} aria-label="Voltooide starttaken" />
     <div className="getting-started-grid">{cards.map(({ done, title, text, Icon, action }) => <button key={title} className="getting-started-item" disabled={done} onClick={action}><span className={done ? 'onboarding-success' : 'onboarding-badge'}>{done ? <Check /> : <Icon />}</span><strong>{title}</strong><small>{done ? 'Afgerond' : text}</small>{!done && <ArrowRight aria-hidden="true" />}</button>)}</div>
   </section>;

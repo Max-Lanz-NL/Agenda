@@ -74,7 +74,7 @@ export function mergeWorkspace(base: Workspace, local: Workspace, remote: Worksp
   return {
     data: {
       events: entries(base.events, local.events, remote.events, 'afspraken'),
-      calendars: entries(base.calendars, local.calendars, remote.calendars, 'agenda's'),
+      calendars: entries(base.calendars, local.calendars, remote.calendars, 'agenda’s'),
       tasks: entries(base.tasks, local.tasks, remote.tasks, 'taken'),
       preferences: fields(base.preferences, local.preferences, remote.preferences, 'instellingen'),
     } as Workspace,
@@ -142,7 +142,7 @@ export class WorkspaceSync {
   async sync() {
     if (!this.active || this.running || !this.store || this.conflict) return;
     this.running = true;
-    this.publish(this.hasRead ? 'saving' : 'loading', 'Agenda synchroniseren.');
+    this.publish(this.hasRead ? 'saving' : 'loading', 'Agenda synchroniseren…');
     try {
       for (let attempt = 0; attempt < 5 && this.active; attempt++) {
         const remote = await this.store.read();
@@ -181,7 +181,7 @@ export class WorkspaceSync {
         // Edits made while the request was in flight stay pending.
         this.data = mergeWorkspace(submitted, this.data, saved.data).data;
         this.base = saved;
-        this.publish('saving', 'Wijzigingen synchroniseren.');
+        this.publish('saving', 'Wijzigingen synchroniseren…');
       }
       if (this.active) {
         this.publish(same(this.data, this.base?.data) ? 'saved' : 'saving',
@@ -198,7 +198,7 @@ export class WorkspaceSync {
     this.data = useLocal && this.base ? mergeWorkspace(this.base.data, this.data, this.conflict.data).data : this.conflict.data;
     this.base = this.conflict;
     this.conflict = null;
-    this.publish('saving', 'Keuze opslaan.');
+    this.publish('saving', 'Keuze opslaan…');
     return this.sync();
   }
 }

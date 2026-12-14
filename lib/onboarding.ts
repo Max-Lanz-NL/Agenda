@@ -11,7 +11,7 @@ export function onboardingProgress(data: Workspace) {
   const state = data.preferences.onboarding;
   return {
     event: !!state?.eventDone || data.events.some(event => !event.source && !event.feedId),
-    school: !!state?.schoolDone || data.events.some(event => !!event.feedId || event.source === 'Magister � ICS'),
+    school: !!state?.schoolDone || data.events.some(event => !!event.feedId || event.source === 'Magister · ICS'),
     share: !!state?.shareDone,
   };
 }

@@ -20,7 +20,7 @@ test('restarting or repeating calendar configuration never adds duplicate calend
 });
 test('imported lessons do not count as a personal appointment and saved progress survives deletion', () => {
   const data = emptyWorkspace();
-  data.events.push({ id: 'ics:lesson', title: 'Les', day: '2026-12-14', start: '10:00', end: '11:00', calendar: 'school', source: 'Magister � ICS' });
+  data.events.push({ id: 'ics:lesson', title: 'Les', day: '2026-12-14', start: '10:00', end: '11:00', calendar: 'school', source: 'Magister · ICS' });
   assert.deepEqual(onboardingProgress(data), { event: false, school: true, share: false });
   data.preferences.onboarding = { version: 1, status: 'completed', step: 5, eventDone: true, shareDone: true };
   assert.deepEqual(onboardingProgress(data), { event: true, school: true, share: true });
