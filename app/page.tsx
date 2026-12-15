@@ -298,7 +298,7 @@ export default function Agenda() {
     </div>
   </main>;
 
-  return <div className={navigationCollapsed ? "shell navigation-collapsed" : "shell"}>
+  return <div className={['shell', navigationCollapsed && 'navigation-collapsed', page === 'Home' && 'planner-shell'].filter(Boolean).join(' ')}>
     <aside className="sidebar" id="agenda-navigation">
       <button className="brand" aria-label="Morwin Agenda — naar Home" onClick={() => setPage('Home')}><span className="brand-symbol"><MorwinMark /></span><span className="brand-name"><b>Morwin</b><small>Agenda</small></span></button>
       <nav>{navigation.map(({ title, icon: Icon }) => <button title={title} aria-label={title} data-mobile-label={title === "Beschikbaarheid" ? "Vrije tijd" : title} aria-current={page === title ? "page" : undefined} key={title} className={page === title ? 'nav active' : 'nav'} onClick={() => { setPage(title); setMenu(''); }}><Icon /><span>{title}</span>{title === 'Taken' && tasks.some(task => !task.done) && <small>{tasks.filter(task => !task.done).length}</small>}</button>)}</nav>

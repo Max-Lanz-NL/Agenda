@@ -675,3 +675,22 @@ input[aria-invalid=true] { border-color: #b43847; }
 html[data-input-modality=pointer] :focus { outline: none !important; }
 html[data-input-modality=pointer] .calendar-setting-icon { outline: none; }
 .calendar-setting-icon:hover:not(:has(:focus-visible)) { outline: none; }
+
+/* Home fills the viewport; only its calendar/content panes scroll. */
+.planner-shell { height: 100dvh; min-height: 0; overflow: hidden; }
+.planner-shell > main { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; }
+.planner-shell > main > .topbar, .planner-shell .getting-started, .planner-shell .sync-banner { flex-shrink: 0; }
+.planner-shell .dashboard { flex: 1; min-height: 0; overflow: hidden; }
+.planner-shell .planner { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.planner-shell .toolbar { flex-shrink: 0; }
+.planner-shell .calendar-scroll { flex: 1; min-height: 0; overscroll-behavior: contain; }
+.planner-shell .calendar { grid-template-rows: 48px 900px; }
+.planner-shell .calendar .grid-header { position: sticky; top: 0; z-index: 3; background: var(--surface); }
+.planner-shell .calendar .week-number { left: 0; z-index: 4; }
+.planner-shell .calendar .time-labels { position: sticky; left: 0; z-index: 2; background: var(--surface); }
+.planner-shell .right-panel { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.planner-shell .planner > .large-month, .planner-shell .planner > .list-view { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+@media (max-width: 900px) {
+  .planner-shell .dashboard:not(.details-collapsed) { grid-template-rows: minmax(0, 1fr) minmax(0, 32%); }
+  .planner-shell .dashboard.details-collapsed { grid-template-rows: minmax(0, 1fr); }
+}
