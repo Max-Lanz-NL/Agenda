@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
-import { ArrowRight, Bell, Calendar, CalendarCheck, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, Dumbbell, Flag, GraduationCap, Grid3X3, House, Link2, List, PanelLeft, PanelRight, Plus, Search, Settings, UserPlus, Users, Utensils, X } from 'lucide-react';
+import { Ellipsis, ArrowRight, Bell, Calendar, CalendarCheck, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, Dumbbell, Flag, GraduationCap, Grid3X3, House, Link2, List, PanelLeft, PanelRight, Plus, Search, Settings, UserPlus, Users, Utensils, X } from 'lucide-react';
 import { add, changeMonth, date, defaults, eventNote, format, initialDay, key, labels, minutes, monday, monthStart, nextEvents, time, type Event } from '../lib/calendar';
 import { Availability, SettingsPanel, Calendars, PublicAvailability, defaultProfileName } from './panels';
 
@@ -59,6 +59,17 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
   </section>;
 }
 
+  const [phone, setPhone] = useState(false);
+  const [liveLesson, setLiveLesson] = useState(true);
+  const swipe = useRef<{x:number;y:number} | null>(null);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 650px)');
+    const update = () => setPhone(media.matches);
+    update();
+    media.addEventListener('change', update);
+    setLiveLesson(localStorage.getItem('morwin.liveLesson') !== 'off');
+    return () => media.removeEventListener('change', update);
+  }, []);
 export default function Agenda() {
   const [navigationCollapsed, setNavigationCollapsed] = useState(false);
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
@@ -298,8 +309,39 @@ export default function Agenda() {
     </div>
   </main>;
 
+  const schoolToday = selectedDayEvents.filter(e => e.calendar === 'school');
+  const currentLesson = liveLesson && day === today ? schoolToday.find(e => e.start <= clock && clock < e.end) : undefined;
+  const nextLesson = currentLesson && schoolToday.find(e => e.start >= currentLesson.end);
+  let busyUntil = 0;
+  const mobileCards = selectedDayEvents.map(event => {
+    const grouped = preferences.group && event.calendar === 'school';
+    if (grouped && event !== schoolToday[0]) return null;
+    const end = grouped ? schoolToday.reduce((last,e) => e.end > last ? e.end : last, event.end) : event.end;
+    const gap = busyUntil ? minutes(event.start) - busyUntil : 0;
+    busyUntil = Math.max(busyUntil, minutes(end));
+    const calendar = calendars.find(c => c.id === event.calendar)!;
+    const Icon = resolveCalendarIcon(calendar.icon) || eventIcon(event);
+    return <div key={event.id}>
+      {gap >= 30 && <div className="phone-gap">{[gap >= 60 && Math.floor(gap/60)+' uur', gap%60 > 0 && gap%60+' min'].filter(Boolean).join(' ')} vrij</div>}
+      <div className="phone-entry"><time>{event.start}</time>
+        <button style={{background:calendar.background}} onClick={() => grouped ? setLessons(schoolToday) : show(event)}>
+          <Icon style={{color:calendar.color}}/><span><strong>{grouped ? 'School' : event.title}</strong><small>{event.start} – {end}</small></span>
+          {grouped && <ChevronDown/>}
+          {currentLesson && (grouped || event === currentLesson) && <span className="phone-lesson"><b>Nu</b> · {currentLesson.title}{nextLesson && <><br/><b>Hierna</b> · {nextLesson.title}</>}</span>}
+        </button>
+      </div>
+    </div>;
+  });
+  const goPhone = (title:string) => { setMenu(''); setQuery(''); setPage(title); };
   return <div className={['shell', navigationCollapsed && 'navigation-collapsed', page === 'Home' && 'planner-shell'].filter(Boolean).join(' ')}>
-    <aside className="sidebar" id="agenda-navigation">
+    {phone ? <nav className="phone-nav">
+      <button aria-current={page==='Home' ? 'page':undefined} onClick={() => { if(page==='Home') selectDay(key(new Date())); goPhone('Home'); }}><Calendar/>Agenda</button>
+      <button aria-current={page==='Taken' ? 'page':undefined} onClick={() => goPhone('Taken')}><ClipboardCheck/>Taken</button>
+      <button className="phone-add" aria-label="Nieuwe afspraak" onClick={() => {setMenu('');create();}}><Plus/></button>
+      <button aria-current={page==='Vrienden' ? 'page':undefined} onClick={() => goPhone('Vrienden')}><Users/>Vrienden</button>
+      <button aria-expanded={menu==='more'} onClick={() => setMenu(menu==='more'?'':'more')}><Ellipsis/>Meer</button>
+      {menu==='more' && <div className="card phone-more">{["Agenda’s","Beschikbaarheid","Instellingen"].map(title => <button key={title} onClick={() => goPhone(title)}>{title}</button>)}</div>}
+    </nav> :     <aside className="sidebar" id="agenda-navigation">
       <button className="brand" aria-label="Morwin Agenda — naar Home" onClick={() => setPage('Home')}><span className="brand-symbol"><MorwinMark /></span><span className="brand-name"><b>Morwin</b><small>Agenda</small></span></button>
       <nav>{navigation.map(({ title, icon: Icon }) => <button title={title} aria-label={title} data-mobile-label={title === "Beschikbaarheid" ? "Vrije tijd" : title} aria-current={page === title ? "page" : undefined} key={title} className={page === title ? 'nav active' : 'nav'} onClick={() => { setPage(title); setMenu(''); }}><Icon /><span>{title}</span>{title === 'Taken' && tasks.some(task => !task.done) && <small>{tasks.filter(task => !task.done).length}</small>}</button>)}</nav>
       <div className="sidebar-bottom">
@@ -307,20 +349,21 @@ export default function Agenda() {
         <button className="profile" onClick={() => setMenu(menu === 'account' ? '' : 'account')}><span className="avatar">{initials}</span><span><b>{profileName}</b><small>{sync.user?.email || 'Op dit apparaat'}</small></span><ChevronDown /></button>
         {menu === 'account' && <button className="account-popup card" onClick={() => { setPage('Instellingen'); setMenu(''); }}>Accountinstellingen</button>}
       </div>
-    </aside>
+    </aside>}
     <main>
       {sync.user && <FeedRefresh key={'feeds:' + sync.user.id} />}
       <header className="topbar">
         <div className="period row">
-          <button className="control sidebar-toggle" aria-label="Navigatie" aria-controls="agenda-navigation" aria-expanded={!navigationCollapsed} onClick={() => { setNavigationCollapsed(value => !value); setMenu(''); }}><PanelLeft /></button>
+          {!phone &&           <button className="control sidebar-toggle" aria-label="Navigatie" aria-controls="agenda-navigation" aria-expanded={!navigationCollapsed} onClick={() => { setNavigationCollapsed(value => !value); setMenu(''); }}><PanelLeft /></button>}
           
           <h1>{page === 'Home' ? <button ref={dateTrigger} className="row" style={{ font: 'inherit', letterSpacing: 'inherit', textAlign: 'left', borderRadius: 8, padding: '4px 2px' }} aria-label={format(day, { month: 'long', year: 'numeric' }) + ', kies datum'} aria-haspopup="dialog" aria-expanded={menu === 'date'} onClick={() => setMenu(menu === 'date' ? '' : 'date')}>{format(day, { month: 'long', year: 'numeric' })}<ChevronDown aria-hidden="true" /></button> : page}</h1>
           {menu === 'date' && <DatePicker value={day} anchor={dateTrigger} markedDays={visible.map(event => event.day)} onChange={selectDay} onClose={restoreFocus => { setMenu(''); if (restoreFocus) dateTrigger.current?.focus({ preventScroll: true }); }} />}
         </div>
         <div className="top-actions row">
-          <div className="search"><Search /><input aria-label="Zoeken in Morwin Agenda" placeholder="Zoeken in je agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
-            {query.trim() && <div className="card search-results">{searchResults.length ? searchResults.slice(0, 10).map(event => <button key={event.id} onClick={() => { show(event); setQuery(''); }}><b>{event.title}</b><small>{format(event.day, { day: 'numeric', month: 'short' })} · {event.start}</small></button>) : <p>Geen afspraken gevonden.</p>}</div>}
-          </div>
+          {phone && page==='Home' && <button className="phone-search" aria-label="Zoeken" onClick={() => {setQuery('');setMenu(menu==='search'?'':'search');}}>{menu==='search'?<X/>:<Search/>}</button>}
+          {(!phone || page!=='Home' || menu==='search') &&           <div className="search"><Search /><input autoFocus={phone && menu==="search"} aria-label="Zoeken in Morwin Agenda" placeholder="Zoeken in je agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
+            {query.trim() && <div className="card search-results">{searchResults.length ? searchResults.slice(0, 10).map(event => <button key={event.id} onClick={() => { setMenu("");show(event); setQuery(''); }}><b>{event.title}</b><small>{format(event.day, { day: 'numeric', month: 'short' })} · {event.start}</small></button>) : <p>Geen afspraken gevonden.</p>}</div>}
+          </div>}
           <div className="notification-wrap"><button aria-label="Meldingen" className={hasNotification ? 'notification has-proposals' : 'notification'} onClick={() => { setSeenOutcomes(outcomes); setMenu(menu === 'alerts' ? '' : 'alerts'); }}><Bell /></button>{menu === 'alerts' && <div className="card alert-popup proposal-popup">
               <h2>Meldingen</h2>
               {proposals.length ? proposals.map(proposal => <article key={proposal.id}>
@@ -337,7 +380,7 @@ export default function Agenda() {
           {page === 'Vrienden'
             ? <button className="primary row" onClick={() => setMenu('friend-invite')}><UserPlus aria-hidden="true" />Uitnodiging maken</button>
             : page === 'Taken' ? <button className="primary row" onClick={() => taskInput.current?.focus()}><Plus />Nieuwe taak</button>
-            : <button className="primary row" onClick={() => create()}><Plus /> Nieuwe afspraak</button>}
+            : phone ? null : <button className="primary row" onClick={() => create()}><Plus /> Nieuwe afspraak</button>}
         </div>
       </header>
       {['error', 'offline', 'conflict'].includes(sync.status) && <div className={'sync-banner sync-' + sync.status}>
@@ -353,7 +396,25 @@ export default function Agenda() {
         </div>
       </div>}
       {page === 'Home' && sync.user && <GettingStarted sync={sync} createEvent={() => create()} openSchool={() => setPage("Agenda’s")} openSharing={() => setPage('Beschikbaarheid')} />}
-      {page === 'Home' ? <div className={detailsCollapsed ? "dashboard details-collapsed" : "dashboard"}>
+      {page === 'Home' && phone ? <section className="phone-day"
+        onTouchStart={e => {const t=e.touches[0]; swipe.current=e.touches.length===1 ? {x:t.clientX,y:t.clientY}:null;}}
+        onTouchCancel={() => {swipe.current=null;}}
+        onTouchEnd={e => {
+          const start=swipe.current; swipe.current=null;
+          if (!start || e.touches.length) return;
+          const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y;
+          if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.6) selectDay(add(day,dx<0?1:-1));
+        }}>
+        <div className="phone-week">{Array.from({length:7},(_,i)=>{
+          const d=add(startWeek,i);
+          return <button key={d} aria-pressed={day===d} onClick={()=>selectDay(d)}>
+            {['Ma','Di','Wo','Do','Vr','Za','Zo'][i]}<b>{date(d).getDate()}</b>
+            <span>{calendars.filter(c=>visible.some(e=>e.day===d && e.calendar===c.id)).slice(0,3).map(c=><i key={c.id} style={{background:c.color}}/>)}</span>
+          </button>;
+        })}</div>
+        <div className="phone-heading"><h2 aria-live="polite">{day===today?'Vandaag':format(day,{weekday:'long',day:'numeric',month:'long'})}</h2>{day!==today && <button onClick={()=>selectDay(key(new Date()))}>Vandaag</button>}</div>
+        <div className="phone-list" key={day}>{selectedDayEvents.length ? mobileCards : <p>Geen afspraken</p>}</div>
+      </section> : page === 'Home' ? <div className={detailsCollapsed ? "dashboard details-collapsed" : "dashboard"}>
         <section className="planner">
           <div className="toolbar"><div className="tabs">{views.map(({ title, icon: Icon }) => <button key={title} aria-pressed={view === title} className={view === title ? 'selected' : ''} onClick={() => setView(title)}><Icon /><span>{title}</span></button>)}</div>
             <div className="row toolbar-nav"><button className="control sidebar-toggle" aria-label="Kalenderdetails tonen of verbergen" aria-controls="agenda-details" aria-expanded={!detailsCollapsed} onClick={() => setDetailsCollapsed(value => !value)}><PanelRight /></button><button className="control today" onClick={() => selectDay(key(new Date()))}>Vandaag</button><button className="control" aria-label="Vorige" onClick={() => shift(-1)}><ChevronLeft /></button><button className="control" aria-label="Volgende" onClick={() => shift(1)}><ChevronRight /></button></div>
@@ -406,6 +467,7 @@ export default function Agenda() {
       </div> : <section className="content" key={sync.user?.id || 'local'}>
         {page === "Agenda’s" && <Calendars calendars={calendars} setCalendars={setCalendars} setEvents={setEvents} onSchoolConnected={() => updateOnboarding(sync, { schoolDone: true })} />}
         {page === 'Beschikbaarheid' && <Availability calendars={calendars} events={[...events, ...booked]} day={day} onShared={() => updateOnboarding(sync, { shareDone: true })} />}
+        {phone && page==='Instellingen' && <label className="card phone-setting">Huidig en volgend lesuur tonen<input type="checkbox" role="switch" checked={liveLesson} onChange={e=>{setLiveLesson(e.target.checked);localStorage.setItem('morwin.liveLesson',e.target.checked?'on':'off');}}/></label>}
         {page === 'Instellingen' && <SettingsPanel preferences={preferences} setPreferences={setPreferences} sync={sync} restartOnboarding={sync.user ? () => { updateOnboarding(sync, { version: 1, status: 'active', step: 0, dismissed: false }); setPage('Home'); } : undefined} />}
 
         {page === 'Taken' && <div className="task-board">
