@@ -59,6 +59,7 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
   </section>;
 }
 
+export default function Agenda() {
   const [phone, setPhone] = useState(false);
   const [liveLesson, setLiveLesson] = useState(true);
   const swipe = useRef<{x:number;y:number} | null>(null);
@@ -70,7 +71,6 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
     setLiveLesson(localStorage.getItem('morwin.liveLesson') !== 'off');
     return () => media.removeEventListener('change', update);
   }, []);
-export default function Agenda() {
   const [navigationCollapsed, setNavigationCollapsed] = useState(false);
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   useEffect(() => { setDetailsCollapsed(window.matchMedia('(max-width: 1200px)').matches); }, []);
