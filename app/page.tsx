@@ -5,6 +5,7 @@ import { ArrowRight, Bell, Calendar, CalendarCheck, CalendarDays, ChevronDown, C
 import { add, changeMonth, date, defaults, eventNote, format, initialDay, key, labels, minutes, monday, monthStart, nextEvents, time, type Event } from '../lib/calendar';
 import { Availability, SettingsPanel, Calendars, PublicAvailability, defaultProfileName } from './panels';
 
+import { MorwinMark } from './morwin-mark';
 import { LocalInput } from './local-input';
 import { FeedRefresh } from './feed-connections';
 import { Friends } from './friends';
@@ -256,14 +257,14 @@ export default function Agenda() {
   if (publicToken) return <PublicAvailability token={publicToken} />;
   if (!sync.editable) return <main className="public-page"><p role="alert">{sync.message}</p><button className="control" onClick={sync.exportData}>Browsergegevens downloaden</button></main>;
   if (cloud && !sync.user) return <main className="public-page welcome-page">
-    <div className="welcome-account"><div className="welcome-heading"><span className="welcome-icon"><CalendarCheck aria-hidden="true" /></span><h1>Welkom bij Agenda</h1><p>Maak een account aan of log in om je agenda op al je apparaten te gebruiken.</p></div>
+    <div className="welcome-account"><div className="welcome-heading"><span className="welcome-icon morwin-icon"><MorwinMark /></span><h1>Welkom bij Morwin Agenda</h1><p>Maak een account aan of log in om je agenda op al je apparaten te gebruiken.</p></div>
       <AccountPanel sync={sync} welcome />
     </div>
   </main>;
 
   return <div className={navigationCollapsed ? "shell navigation-collapsed" : "shell"}>
     <aside className="sidebar" id="agenda-navigation">
-      <button className="brand" onClick={() => setPage('Home')}><span><CalendarCheck /></span><b>Agenda</b></button>
+      <button className="brand" aria-label="Morwin Agenda — naar Home" onClick={() => setPage('Home')}><span className="brand-symbol"><MorwinMark /></span><span className="brand-name"><b>Morwin</b><small>Agenda</small></span></button>
       <nav>{navigation.map(({ title, icon: Icon }) => <button title={title} aria-label={title} data-mobile-label={title === "Beschikbaarheid" ? "Vrije tijd" : title} aria-current={page === title ? "page" : undefined} key={title} className={page === title ? 'nav active' : 'nav'} onClick={() => { setPage(title); setMenu(''); }}><Icon /><span>{title}</span>{title === 'Taken' && tasks.some(task => !task.done) && <small>{tasks.filter(task => !task.done).length}</small>}</button>)}</nav>
       <div className="sidebar-bottom">
         <button title="Instellingen" aria-label="Instellingen" data-mobile-label="Instellingen" aria-current={page === "Instellingen" ? "page" : undefined} className={page === 'Instellingen' ? 'nav active' : 'nav'} onClick={() => setPage('Instellingen')}><Settings /><span>Instellingen</span></button>
@@ -282,7 +283,7 @@ export default function Agenda() {
           {menu === 'date' && <LocalInput className="date-popup" kind="date" value={day} onChange={value => { if (value) { selectDay(value); setMenu(''); } }} />}
         </div>
         <div className="top-actions row">
-          <div className="search"><Search /><input aria-label="Zoeken in Agenda" placeholder="Zoeken in Agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
+          <div className="search"><Search /><input aria-label="Zoeken in Morwin Agenda" placeholder="Zoeken in je agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
             {query.trim() && <div className="card search-results">{searchResults.length ? searchResults.slice(0, 10).map(event => <button key={event.id} onClick={() => { show(event); setQuery(''); }}><b>{event.title}</b><small>{format(event.day, { day: 'numeric', month: 'short' })} · {event.start}</small></button>) : <p>Geen afspraken gevonden.</p>}</div>}
           </div>
           <div className="notification-wrap"><button aria-label="Meldingen" className={hasNotification ? 'notification has-proposals' : 'notification'} onClick={() => { setSeenOutcomes(outcomes); setMenu(menu === 'alerts' ? '' : 'alerts'); }}><Bell /></button>{menu === 'alerts' && <div className="card alert-popup proposal-popup">

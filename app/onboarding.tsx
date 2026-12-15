@@ -4,9 +4,10 @@ import { ArrowRight, CalendarCheck, Check, GraduationCap, Link2, Plus, X } from 
 import { configureCalendar, initialOnboarding, onboardingProgress } from '../lib/onboarding';
 import type { OnboardingState } from '../lib/workspace';
 import type { useWorkspace } from './use-workspace';
+import { MorwinMark } from './morwin-mark';
 import { Calendars } from './panels';
 type Sync = ReturnType<typeof useWorkspace>;
-const titles = ['Welkom bij Agenda', 'Hoe mogen we je noemen?', 'Jouw eerste agenda', 'Je schoolrooster', 'Je eerste afspraak', 'Samen een moment vinden'];
+const titles = ['Welkom bij Morwin Agenda', 'Hoe mogen we je noemen?', 'Jouw eerste agenda', 'Je schoolrooster', 'Je eerste afspraak', 'Samen een moment vinden'];
 export function updateOnboarding(sync: Sync, patch: Partial<OnboardingState>) {
   sync.setPreferences(current => ({ ...current, onboarding: { ...(current.onboarding || initialOnboarding({ ...sync.data, preferences: current })), ...patch } }));
 }
@@ -47,7 +48,7 @@ export function Onboarding({ sync, suspended, createEvent, openSharing, finish }
   if (!state) return null;
   const actions = (submit = false) => <div className="onboarding-actions"><button className="control" type="button" onClick={() => patch({ step: step - 1 })}>Terug</button><button className="text-button" type="button" onClick={() => patch({ step: step + 1 })}>Deze stap overslaan</button><button className="primary row" type={submit ? 'submit' : 'button'} onClick={submit ? undefined : () => patch({ step: step + 1 })}>{submit ? 'Opslaan en verder' : 'Verder'}<ArrowRight /></button></div>;
   return <dialog ref={dialog} className="card onboarding-dialog" aria-labelledby="onboarding-title" onCancel={event => { event.preventDefault(); close(); }}>
-    <div className="onboarding-top"><span className="onboarding-badge"><CalendarCheck />Aan de slag</span><button aria-label="Onboarding sluiten" onClick={close}><X /></button></div>
+    <div className="onboarding-top"><span className="onboarding-badge"><MorwinMark />Morwin Agenda</span><button aria-label="Onboarding sluiten" onClick={close}><X /></button></div>
     <progress max={5} value={step} aria-label="Voortgang onboarding" />
     <p className="onboarding-step">{step ? 'Stap ' + step + ' van 5' : 'Een paar korte stappen. Jij kiest wat je invult.'}</p>
     <h2 id="onboarding-title" tabIndex={-1}>{titles[step]}</h2>
