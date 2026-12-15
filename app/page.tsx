@@ -303,7 +303,6 @@ export default function Agenda() {
             : page === 'Taken' ? <button className="primary row" onClick={() => taskInput.current?.focus()}><Plus />Nieuwe taak</button>
             : <button className="primary row" onClick={() => create()}><Plus /> Nieuwe afspraak</button>}
         </div>
-        {!['error', 'offline', 'conflict'].includes(sync.status) && <span className={'sync-indicator sync-' + sync.status} title={sync.message} role="status"><CircleCheck aria-hidden="true" /><span>{sync.status === 'saved' ? 'Opgeslagen' : sync.message}</span></span>}
       </header>
       {['error', 'offline', 'conflict'].includes(sync.status) && <div className={'sync-banner sync-' + sync.status}>
         <p role="status">{sync.message}</p>
