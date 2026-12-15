@@ -280,8 +280,7 @@ export default function Agenda() {
         <div className="period row">
           <button className="control sidebar-toggle" aria-label="Navigatie" aria-controls="agenda-navigation" aria-expanded={!navigationCollapsed} onClick={() => { setNavigationCollapsed(value => !value); setMenu(''); }}><PanelLeft /></button>
           
-          <h1>{page === 'Home' ? format(day, { month: 'long', year: 'numeric' }) : page}</h1>
-          {page === 'Home' && <button ref={dateTrigger} aria-label="Kies datum" aria-haspopup="dialog" aria-expanded={menu === 'date'} onClick={() => setMenu(menu === 'date' ? '' : 'date')}><ChevronDown /></button>}
+          <h1>{page === 'Home' ? <button ref={dateTrigger} className="row" style={{ font: 'inherit', letterSpacing: 'inherit', textAlign: 'left', borderRadius: 8, padding: '4px 2px' }} aria-label={format(day, { month: 'long', year: 'numeric' }) + ', kies datum'} aria-haspopup="dialog" aria-expanded={menu === 'date'} onClick={() => setMenu(menu === 'date' ? '' : 'date')}>{format(day, { month: 'long', year: 'numeric' })}<ChevronDown aria-hidden="true" /></button> : page}</h1>
           {menu === 'date' && <DatePicker value={day} anchor={dateTrigger} markedDays={visible.map(event => event.day)} onChange={selectDay} onClose={restoreFocus => { setMenu(''); if (restoreFocus) dateTrigger.current?.focus({ preventScroll: true }); }} />}
         </div>
         <div className="top-actions row">
