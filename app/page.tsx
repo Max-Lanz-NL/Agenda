@@ -6,6 +6,7 @@ import { add, changeMonth, date, defaults, eventNote, format, initialDay, key, l
 import { Availability, SettingsPanel, Calendars, PublicAvailability, defaultProfileName } from './panels';
 
 import { MorwinMark } from './morwin-mark';
+import { DatePicker } from './date-picker';
 import { LocalInput } from './local-input';
 import { FeedRefresh } from './feed-connections';
 import { Friends } from './friends';
@@ -77,6 +78,7 @@ export default function Agenda() {
   const completedTasks = tasks.filter(task => task.done).length;
   const [query, setQuery] = useState('');
   const taskInput = useRef<HTMLInputElement>(null);
+  const dateTrigger = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState('');
   const [edit, setEdit] = useState<Event | null>(null);
   const [lessons, setLessons] = useState<Event[]>([]);
@@ -279,8 +281,8 @@ export default function Agenda() {
           <button className="control sidebar-toggle" aria-label="Navigatie" aria-controls="agenda-navigation" aria-expanded={!navigationCollapsed} onClick={() => { setNavigationCollapsed(value => !value); setMenu(''); }}><PanelLeft /></button>
           
           <h1>{page === 'Home' ? format(day, { month: 'long', year: 'numeric' }) : page}</h1>
-          {page === 'Home' && <button aria-label="Kies datum" onClick={() => setMenu(menu === 'date' ? '' : 'date')}><ChevronDown /></button>}
-          {menu === 'date' && <LocalInput className="date-popup" kind="date" value={day} onChange={value => { if (value) { selectDay(value); setMenu(''); } }} />}
+          {page === 'Home' && <button ref={dateTrigger} aria-label="Kies datum" aria-haspopup="dialog" aria-expanded={menu === 'date'} onClick={() => setMenu(menu === 'date' ? '' : 'date')}><ChevronDown /></button>}
+          {menu === 'date' && <DatePicker value={day} anchor={dateTrigger} markedDays={visible.map(event => event.day)} onChange={selectDay} onClose={restoreFocus => { setMenu(''); if (restoreFocus) dateTrigger.current?.focus({ preventScroll: true }); }} />}
         </div>
         <div className="top-actions row">
           <div className="search"><Search /><input aria-label="Zoeken in Morwin Agenda" placeholder="Zoeken in je agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
@@ -413,7 +415,7 @@ export default function Agenda() {
       {edit?.source === "Voorstel" ? <div className="form-grid"><b>{edit.title}</b><p>{edit.day} · {edit.start} – {edit.end}</p>{edit.note && <p>{edit.note}</p>}</div> : edit ? <form className="form-grid" onSubmit={save}>
         {edit.source && <p>Bron: {edit.source}</p>}
         <label>Titel<input autoFocus required value={edit.title} onChange={e => { setEdit({ ...edit, title: e.target.value }); (e.target.form?.elements.namedItem('end') as HTMLInputElement | null)?.setCustomValidity(''); }} /></label>
-        <label>Datum<LocalInput required kind="date" value={edit.day} onChange={value => setEdit({ ...edit, day: value })} /></label>
+        <label>Datum<LocalInput required shortcuts kind="date" value={edit.day} onChange={value => setEdit({ ...edit, day: value })} /></label>
         <div className="two"><label>Begintijd<LocalInput required kind="time" value={edit.start} onChange={value => setEdit({ ...edit, start: value })} /></label><label>Eindtijd<LocalInput required name="end" kind="time" value={edit.end} onChange={value => setEdit({ ...edit, end: value })} /></label></div>
         <label>Agenda<select value={edit.calendar} onChange={e => setEdit({ ...edit, calendar: e.target.value })}>{calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.title}</option>)}</select></label>
         <label>Locatie<input value={edit.location || ''} onChange={e => setEdit({ ...edit, location: e.target.value })} /></label>
