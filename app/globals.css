@@ -670,3 +670,8 @@ input[aria-invalid=true] { border-color: #b43847; }
 .school-details-heading > button:hover { background: var(--soft); color: var(--accent); }
 .school-details-heading > button svg { width: 17px; height: 17px; }
 @media (pointer: coarse) { .school-details-heading > button { width: 40px; min-height: 40px; } }
+
+/* Clicks and taps keep the interface clear; Tab navigation keeps its focus ring. */
+html[data-input-modality=pointer] :focus { outline: none !important; }
+html[data-input-modality=pointer] .calendar-setting-icon { outline: none; }
+.calendar-setting-icon:hover:not(:has(:focus-visible)) { outline: none; }
