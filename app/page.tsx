@@ -64,6 +64,13 @@ export default function Agenda() {
   const [detailsCollapsed, setDetailsCollapsed] = useState(true);
   useEffect(() => { setDetailsCollapsed(window.matchMedia('(max-width: 1200px)').matches); }, []);
   const [expandedSchool, setExpandedSchool] = useState<string | null>(null);
+  const schoolDetails = useRef<HTMLDivElement>(null);
+
+  function closeSchool(restoreFocus = false) {
+    if (restoreFocus && expandedSchool) document.querySelector<HTMLButtonElement>('[data-school-trigger="' + expandedSchool + '"]')?.focus({ preventScroll: true });
+    setExpandedSchool(null);
+  }
+
   const [preview, setPreview] = useState<Event | null>(null);
   const gesture = useRef<{ event: Event; mode: 'move' | 'resize'; y: number; offset: number } | null>(null);
   const [page, setPage] = useState('Home');
@@ -84,6 +91,33 @@ export default function Agenda() {
   const [lessons, setLessons] = useState<Event[]>([]);
   const [publicToken, setPublicToken] = useState('');
   const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => { setExpandedSchool(null); }, [page, view, day, preferences.group]);
+
+  useEffect(() => {
+    if (!expandedSchool) return;
+    schoolDetails.current?.querySelector<HTMLButtonElement>('[data-school-close]')?.focus({ preventScroll: true });
+    const outside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (schoolDetails.current?.contains(target) || target.closest('[data-school-trigger]')) return;
+      // The dismissing click must not also create a new appointment underneath.
+      event.preventDefault();
+      event.stopPropagation();
+      closeSchool(true);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeSchool(true);
+    };
+    document.addEventListener('click', outside, true);
+    document.addEventListener('keydown', escape, true);
+    return () => {
+      document.removeEventListener('click', outside, true);
+      document.removeEventListener('keydown', escape, true);
+    };
+  }, [expandedSchool]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -189,7 +223,7 @@ export default function Agenda() {
     setEdit(null);
   }
 
-  function show(event: Event) { setEdit(event); setLessons([]); }
+  function show(event: Event) { setExpandedSchool(null); setEdit(event); setLessons([]); }
 
   function gridMinute(clientY: number, target: HTMLElement) {
     const range = target.getBoundingClientRect();
@@ -243,7 +277,7 @@ export default function Agenda() {
     if (to <= from) return null;
     const editable = !group && !event.source;
     return <div key={event.id} className={'event' + (editable ? ' event-editable' : '')} style={{ top: (from - 480) / 9 + '%', height: (to - from) / 9 + '%', '--event-color': calendar.color } as React.CSSProperties} onClick={e => e.stopPropagation()}>
-      <button type="button" className="event-main" aria-expanded={group ? expandedSchool === event.day : undefined} onClick={() => group ? setExpandedSchool(current => current === event.day ? null : event.day) : show(event)}>
+      <button type="button" className="event-main" data-school-trigger={group ? event.day : undefined} aria-expanded={group ? expandedSchool === event.day : undefined} onClick={() => group ? setExpandedSchool(current => current === event.day ? null : event.day) : show(event)}>
         <strong><Icon />{event.title}</strong><span>{event.start} – {event.end}</span>{group && <ChevronDown className="event-expand" />}
       </button>
       {editable && (['move', 'resize'] as const).map(mode => <button key={mode} type="button" className={'event-handle ' + mode}
@@ -344,8 +378,8 @@ export default function Agenda() {
                   if (!dayEvents.some(event => event.start <= slot && slot < event.end)) create(value, slot);
                 }}>
                   {preferences.group && school.length > 0 && drawEvent({ ...school[0], title: 'School', end: school.reduce((end, item) => item.end > end ? item.end : end, school[0].end) }, school)}
-                  {preferences.group && expanded && school.length > 0 && <div className="school-details" onClick={e => e.stopPropagation()}>
-                    <button className="text-button" onClick={() => setExpandedSchool(null)}>School inklappen</button>
+                  {preferences.group && expanded && school.length > 0 && <div ref={schoolDetails} className="school-details" role="region" aria-label={'Schoolrooster ' + format(value, { weekday: 'long', day: 'numeric', month: 'long' })} onClick={e => e.stopPropagation()}>
+                    <header className="school-details-heading"><div><strong>Schoolrooster</strong><small>{format(value, { weekday: 'long', day: 'numeric', month: 'short' })}</small></div><button type="button" data-school-close aria-label="Schoolrooster sluiten" title="Sluiten (Escape)" onClick={() => closeSchool(true)}><X aria-hidden="true" /></button></header>
                     {school.map((lesson, index) => {
                       const previousEnd = school.slice(0, index).reduce((latest, item) => item.end > latest ? item.end : latest, '');
                       return <div key={lesson.id}>
