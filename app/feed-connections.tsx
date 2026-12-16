@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { cloud } from '../lib/proposals';
 import { feedRequest } from '../lib/feed-client';
 
@@ -28,23 +28,23 @@ export function FeedConnections() {
   </section>;
 }
 
-export function FeedRefresh() {
-  const [status, setStatus] = useState('');
-  useEffect(() => {
-    if (!cloud) return;
-    let current = true;
-    let busy = false;
-    const refresh = async () => {
-      if (busy || document.hidden || !navigator.onLine) return;
-      busy = true;
-      try { await feedRequest({ action: 'refresh' }); if (current) setStatus(''); }
-      catch { if (current) setStatus('Je rooster kon niet worden bijgewerkt. Je huidige afspraken blijven beschikbaar.'); }
-      finally { busy = false; }
+export function FeedRefresh({ show = true }: { show?: boolean }) {
+  const [status,setStatus]=useState(''), [last,setLast]=useState(''), [working,setWorking]=useState(false);
+  const refreshRef=useRef<() => Promise<void>>(async()=>{});
+  useEffect(()=>{
+    if(!cloud)return;let active=true,busy=false;
+    const metadata=async()=>{const result=await feedRequest();const dates=result.feeds.map(feed=>feed.last_synced_at).filter(Boolean).sort();if(active)setLast(dates.at(0)||'');};
+    const refresh=async(force=false)=>{
+      if(busy||document.hidden||!navigator.onLine)return;busy=true;if(active)setWorking(true);
+      try{await feedRequest({action:'refresh',force});await metadata();if(active)setStatus('');}
+      catch{if(active)setStatus('Rooster bijwerken mislukt. Je opgeslagen rooster blijft zichtbaar.');}
+      finally{busy=false;if(active)setWorking(false);}
     };
-    const first = setTimeout(() => { void refresh(); }, 8000);
-    const timer = setInterval(() => { void refresh(); }, 15 * 60000);
-    window.addEventListener('online', refresh);
-    return () => { current = false; clearTimeout(first); clearInterval(timer); window.removeEventListener('online', refresh); };
-  }, []);
-  return status ? <p className="feed-status" role="status">{status}</p> : null;
+    refreshRef.current=()=>refresh(true);void metadata().catch(()=>{});
+    const first=setTimeout(()=>void refresh(),8000),timer=setInterval(()=>void refresh(),15*60000);
+    const online=()=>void refresh();window.addEventListener('online',online);document.addEventListener('visibilitychange',online);
+    return()=>{active=false;clearTimeout(first);clearInterval(timer);window.removeEventListener('online',online);document.removeEventListener('visibilitychange',online);};
+  },[]);
+  if(!show || (!last&&!status))return null;
+  return <div className="feed-status-summary"><span role="status">{status || 'Rooster bijgewerkt '+new Date(last).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span><button disabled={working} onClick={()=>void refreshRef.current()}>{working?'Bijwerken…':'Verversen'}</button></div>;
 }

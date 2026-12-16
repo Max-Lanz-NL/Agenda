@@ -48,6 +48,8 @@ export function useWorkspace() {
       const generation = serial;
       sync.current?.stop();
       if (debounce.current) clearTimeout(debounce.current);
+      if (account) localStorage.setItem('morwin-last-account',JSON.stringify({id:account.id,email:account.email}));
+      else localStorage.removeItem('morwin-last-account');
       setUser(account ? { id: account.id, email: account.email || '', displayName: account.user_metadata?.full_name || account.user_metadata?.name } : null);
       const key = account ? accountKey(account.id) : guestKey;
       let cache: Cache;
@@ -95,13 +97,14 @@ export function useWorkspace() {
     }
 
     if (!cloud) selectAccount(null);
+    else if (!navigator.onLine) {try {const saved=JSON.parse(localStorage.getItem('morwin-last-account')||'null');if(saved?.id)selectAccount(saved);}catch{}}
     // Keep Supabase calls out of the auth callback, which runs under its session lock.
     const subscription = cloud?.auth.onAuthStateChange((event, session) => {
       setTimeout(() => {
         if (!active) return;
         if (event === 'PASSWORD_RECOVERY') setRecovering(true);
         if (event === 'SIGNED_OUT') setRecovering(false);
-        selectAccount(session?.user || null);
+        if (event === 'SIGNED_OUT' || navigator.onLine || !identity) selectAccount(session?.user || null);
       }, 0);
     }).data.subscription;
     const refresh = () => { if (document.visibilityState === 'visible') void sync.current?.sync(); };

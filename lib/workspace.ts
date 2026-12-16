@@ -3,7 +3,7 @@ import { defaults, demo, type Event, type CalendarSettings } from './calendar.ts
 
 export type OnboardingState = { version: 1; status: 'active' | 'completed' | 'skipped'; step: number; dismissed?: boolean; profileDone?: boolean; calendarDone?: boolean; eventDone?: boolean; schoolDone?: boolean; shareDone?: boolean };
 export type Preferences = { group: boolean; dark: boolean; displayName?: string; onboarding?: OnboardingState; holidays?: boolean };
-export type Task = { id: string; title: string; done: boolean };
+export type Task = { id: string; title: string; done: boolean; due?: string };
 export type Workspace = { events: Event[]; calendars: CalendarSettings[]; preferences: Preferences; tasks: Task[] };
 export type Snapshot = { data: Workspace; revision: number };
 export type Cache = { data: Workspace; base: Snapshot | null };
@@ -22,7 +22,7 @@ export function workspace(value: unknown): Workspace {
       /^\d{4}-\d{2}-\d{2}$/.test(event.day) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.start) &&
       /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.end) && event.end > event.start && typeof event.calendar === 'string') ||
     !data.calendars.every(item => item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.color === 'string' && typeof item.background === 'string' && typeof item.visible === 'boolean') ||
-    !data.tasks.every(item => item && typeof item.title === 'string' && typeof item.done === 'boolean')) {
+    !data.tasks.every(item => item && typeof item.title === 'string' && typeof item.done === 'boolean' && (item.due === undefined || /^\d{4}-\d{2}-\d{2}$/.test(item.due)))) {
     throw new Error('De opgeslagen agenda heeft een ongeldig formaat.');
   }
   return { ...data, tasks: data.tasks.map((item, index) => ({ ...item, id: item.id || 'legacy-task:' + index + ':' + item.title })) };

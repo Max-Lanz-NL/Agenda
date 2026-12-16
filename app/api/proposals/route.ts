@@ -1,3 +1,4 @@
+import { amsterdamNow } from '../../../lib/daily';
 import { localMode } from '../../../lib/local-identity';
 import { localProposals } from '../../../lib/local-proposals';
 import { createClient } from '@supabase/supabase-js';
@@ -54,6 +55,8 @@ export async function POST(request: Request) {
     typeof input.start !== 'string' || !time.test(input.start) ||
     typeof input.end !== 'string' || !time.test(input.end) || input.end <= input.start ||
     typeof input.message !== 'string' || input.message.length > 500) return json({ code: 'invalid' }, 400);
+  const now = amsterdamNow();
+  if (input.day < now.day || (input.day === now.day && input.start <= now.time)) return json({ code: 'unavailable' }, 409);
   const { data: friendship, error: friendError } = await db.from('friendships').select('id')
     .eq('id', input.token).or('first_id.eq.' + user.id + ',second_id.eq.' + user.id).maybeSingle();
   if (friendError && friendError.code !== '42P01' && friendError.code !== 'PGRST205') return json({ code: 'unavailable' }, 503);

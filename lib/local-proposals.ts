@@ -1,3 +1,4 @@
+import { amsterdamNow } from './daily';
 import { localBrowser, uuid } from './local-identity';
 import { friendProposalShare } from './local-friends';
 import { randomUUID } from 'node:crypto';
@@ -65,6 +66,8 @@ export async function localProposals(request: Request) {
       typeof input.end !== 'string' || !clock.test(input.end) || input.end <= input.start ||
       typeof input.message !== 'string' || input.message.length > 500 ||
       typeof input.sender !== 'string' || !input.sender.trim() || input.sender.length > 60) return json({ code: 'invalid' }, 400);
+    const now = amsterdamNow();
+    if (input.day < now.day || (input.day === now.day && input.start <= now.time)) return json({ code:'unavailable' },409);
     const link = await friendProposalShare(input.token, actor) || await readFile(join(localShareDirectory, input.token + '.json'), 'utf8').then(text => JSON.parse(text)).catch(() => null);
     if (!link || Date.parse(link.expires_at) <= Date.now()) return json({ code: 'unavailable' }, 409);
     if (!link.owner) return json({ code: 'old_link' }, 409);

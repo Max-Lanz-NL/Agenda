@@ -17,7 +17,7 @@ Op iPhone: open de website in Safari, kies **Delen → Zet op beginscherm**. Op 
 
 ## Accountopslag
 
-De app synchroniseert iedere drie seconden. Wijzigingen worden per account lokaal bewaard bij tijdelijk verbindingsverlies en opnieuw geprobeerd. Wijzigingen aan verschillende onderdelen worden samengevoegd. Bij botsende wijzigingen kies je welke versie je wilt behouden; je kunt eerst een lokale kopie downloaden. De app biedt nog geen volledige offline start en geen systeem-pushmeldingen.
+De app synchroniseert iedere drie seconden. Wijzigingen worden per account lokaal bewaard bij tijdelijk verbindingsverlies en opnieuw geprobeerd. Wijzigingen aan verschillende onderdelen worden samengevoegd. Bij botsende wijzigingen kies je welke versie je wilt behouden; je kunt eerst een lokale kopie downloaden. Na eenmaal online openen kan de app opnieuw openen met de opgeslagen accountagenda zonder internet. Nieuwe aanmelding en roosterupdates vereisen internet. Herinneringen werken via Web Push na toestemming op het betreffende apparaat; op iPhone gebruik je de geïnstalleerde webapp.
 
 De database beveiligt werkruimtes per eigenaar. Vrienden en voorstellen worden via gecontroleerde serverroutes verwerkt. De serverkey hoort uitsluitend in de serveromgeving. Feedlinks worden met AES-GCM versleuteld en aan hun eigenaar gebonden; na rotatie van de serverkey moet je feeds opnieuw koppelen.
 
@@ -34,3 +34,11 @@ Zonder Supabase werkt de lokale demo. Lokale vrienden, deellinks en voorstellen 
 ## Verificatie
 
 Gecontroleerd met twee testaccounts: afscherming tussen accounts, synchronisatie in twee browsersessies, bescherming tegen gelijktijdige wijzigingen, vrienden uitnodigen en delen/pauzeren, voorstellen accepteren, deellinks aanmaken en intrekken, en Magister importeren, verversen en ontkoppelen. Installatie op fysieke schoollaptop en iPhone en aflevering van e-mail bij de eigen mailbox moeten op die apparaten worden gecontroleerd.
+
+## Dagelijks mobiel gebruik
+
+De mobiele kalender heeft Dag, Week en Maand. Het dagoverzicht toont de huidige of volgende les, tussenuren of de eerstvolgende afspraak van morgen. Nieuwe afspraken kiezen een toekomstige begintijd en hebben een compact formulier met extra opties. Taken ondersteunen datums, bewerken, verwijderen en ongedaan maken. Beschikbaarheid sluit verstreken tijden uit.
+
+De serviceworker bewaart alleen de openbare app-shell en statische bestanden, nooit API-antwoorden of inlogverzoeken. Accountgegevens blijven in de bestaande lokale accountopslag; uitloggen verwijdert de actieve offline-accountverwijzing. Gebruik na codewijzigingen de versie in de nieuwe deployment; de serviceworker activeert een nieuwe versie bij een volgende appstart.
+
+Voor Web Push: genereer eenmalig VAPID-sleutels en stel NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY en REMINDER_DISPATCH_SECRET in. Pas daily_push_reminders toe, sla de dispatchsecret in Supabase Vault op als morwin_reminder_dispatch, publiceer de serverroute en pas daarna reminder_scheduler toe. De minuutcontrole draait via Supabase Cron. Een verzendregistratie voorkomt dubbele herinneringen en verlopen apparaatabonnementen worden verwijderd. De standaardmelding bevat geen afspraaknaam. De gebruiker schakelt de herinneringen zelf in via Instellingen en kan een testmelding sturen. Aflevering op een fysieke iPhone moet daar worden gecontroleerd.

@@ -740,3 +740,78 @@ html[data-input-modality=pointer] .calendar-setting-icon { outline: none; }
  .phone-setting{padding:16px;gap:10px}
  .phone-setting input{width:22px;height:22px;accent-color:var(--accent)}
 }
+
+/* Daily use: compact phone flows and accessible controls. */
+.day-status { border:1px solid var(--line); background:var(--soft); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
+.day-status > small { color:var(--accent); font-weight:650; }
+.day-status button { display:grid; gap:4px; width:100%; text-align:left; min-height:44px; margin-top:5px; }
+.day-status span,.day-status p { font-size:.85rem; }
+.day-status p { margin:5px 0 0; }
+.mobile-view-tabs { display:flex; padding:3px; border:1px solid var(--line); border-radius:11px; margin:4px 0 10px; flex-shrink:0; }
+.mobile-view-tabs button { flex:1; min-height:40px; border-radius:8px; color:var(--muted); }
+.mobile-view-tabs [aria-pressed=true] { background:var(--soft); color:var(--accent); font-weight:650; }
+.phone-day-content { display:flex; flex-direction:column; flex:1; min-height:0; }
+.phone-day-content[hidden] { display:none; }
+.mobile-week-list section { padding:12px 0; border-bottom:1px solid var(--line); }
+.mobile-week-heading { color:var(--accent); font-weight:650; min-height:44px; }
+.mobile-week-event { display:flex; align-items:center; gap:10px; min-height:52px; width:100%; text-align:left; }
+.mobile-week-event b { flex:1; font-weight:550; }
+.mobile-week-event span,.mobile-week-event small { font-size:.8rem; color:var(--muted); }
+.daily-tasks { display:grid; gap:16px; width:100%; }
+.daily-task-groups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; }
+.daily-task { display:flex; align-items:center; gap:4px; border-bottom:1px solid var(--line); padding-block:8px; }
+.daily-task label { flex:1; display:flex; gap:10px; align-items:center; min-width:0; }
+.daily-task label span { min-width:0; overflow-wrap:anywhere; }
+.daily-task small { display:block; font-size:.75rem; color:var(--muted); margin-top:3px; }
+.daily-task input { width:20px; height:20px; accent-color:var(--accent); flex-shrink:0; }
+.daily-task button { width:44px; height:44px; display:grid; place-items:center; color:var(--muted); flex-shrink:0; }
+.daily-task svg { width:17px; height:17px; }
+.task-complete { text-decoration:line-through; color:var(--muted); }
+.daily-tasks > form .row { align-items:end; gap:12px; }
+.daily-tasks > form .row label { flex:1; min-width:0; }
+.daily-tasks > form .row button { min-height:44px; }
+.appointment-options summary,.availability-options summary { min-height:44px; cursor:pointer; padding:12px 0; color:var(--accent); font-weight:550; }
+.appointment-options[open],.availability-options[open] { display:grid; gap:12px; }
+.appointment-options label { display:grid; gap:6px; margin-bottom:12px; }
+.duration-presets { display:flex; gap:8px; }
+.duration-presets button { min-height:40px; }
+.offline-banner { position:fixed; bottom:85px; left:12px; right:12px; z-index:40; padding:10px 14px; border-radius:10px; background:var(--ink); color:var(--surface); font-size:.8rem; box-shadow:var(--shadow); }
+.feed-status-summary { font-size:.72rem; color:var(--muted); display:flex; align-items:center; justify-content:space-between; gap:8px; padding:4px 0; flex-shrink:0; }
+.feed-status-summary button { min-height:44px; color:var(--accent); }
+@media(max-width:650px){
+ .topbar .top-actions .search { position:absolute; top:100%; left:0; right:0; z-index:12; background:var(--surface); }
+ .topbar { position:relative; }
+ .phone-day .day-status { flex-shrink:0; }
+ .phone-day .phone-week { padding-block:3px 7px; }
+ .phone-day .phone-heading { padding-block:10px; }
+ .phone-day .day-status > small { font-size:.72rem; }
+ .phone-day .day-status strong { font-size:.9rem; }
+ .mobile-month .large-month .month-event { display:flex; font-size:.6rem; padding:2px; }
+ .mobile-month .large-month .month-event > span { display:none; }
+ .mobile-month .large-month .month-mobile-count { display:none; }
+ .mobile-month .large-month .month-overflow { display:block; font-size:.6rem; }
+ .mobile-month .large-month .month-grid > button { padding:3px; min-height:78px; }
+ .mobile-month .holiday-label { font-size:.6rem; padding:2px; }
+ .overlay:has(.quick-appointment) { align-items:end; padding:0; }
+ .quick-appointment { width:100%; max-height:calc(100dvh - env(safe-area-inset-top) - 12px); border-radius:20px 20px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain; }
+ .quick-appointment .dialog-actions { position:sticky; bottom:calc(-18px - env(safe-area-inset-bottom)); background:var(--surface); margin-inline:-18px; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); z-index:2; }
+ .quick-appointment .dialog-actions .primary { flex:1; min-height:48px; }
+ .quick-appointment input,.quick-appointment textarea,.quick-appointment select,.daily-tasks input { font-size:16px; }
+ .card-heading > button,.dialog .card-heading > button { min-width:44px; min-height:44px; }
+ .availability-layout { display:flex; flex-direction:column; }
+ .availability-layout > section { width:100%; }
+ .availability-layout > section:nth-of-type(3) { order:1; }
+ .availability-layout > section:nth-of-type(1) { order:0; }
+ .availability-layout > section:nth-of-type(2) { order:2; }
+}
+
+.daily-tasks > form,.daily-task-groups > section { padding:18px; }
+.daily-tasks > [role=status] { padding:10px 14px; }
+@media(max-width:650px){
+ .shell > main > .topbar { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:8px; }
+ .shell > main > .topbar .period { flex:1; min-width:0; }
+ .shell > main > .topbar .top-actions { width:auto; flex-shrink:0; gap:0; }
+ .shell > main > .topbar .top-actions > .primary { font-size:0; width:44px; height:44px; padding:0; display:grid; place-items:center; }
+ .shell > main > .topbar .top-actions > .primary svg { width:22px; height:22px; }
+ .month .card-heading .row button,.morwin-date-picker .date-picker-arrows button { min-width:44px; min-height:44px; }
+}

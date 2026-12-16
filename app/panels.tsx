@@ -7,7 +7,9 @@ import { SharedWeek } from './shared-week';
 import { cloud, localBrowserKey } from '../lib/proposals';
 import { FeedConnections } from './feed-connections';
 import { feedRequest } from '../lib/feed-client';
+import { ReminderSettings } from './reminder-settings';
 import { InstallApp } from './install-app';
+import { futureStart } from '../lib/daily';
 import ICAL from 'ical.js';
 import { add, busyBlocks, changeMonth, defaults, format, freeBlocks, key, labels, minutes, monday, monthStart, type Event } from '../lib/calendar';
 
@@ -28,6 +30,7 @@ export function SettingsPanel({ preferences, setPreferences, sync, restartOnboar
     <AccountPanel sync={sync} />
     <h2>Aan de slag</h2><p>Doorloop de uitleg en richt je agenda stap voor stap in.</p>
     <button className="control" disabled={!restartOnboarding} onClick={restartOnboarding}>Onboarding opnieuw starten</button>
+    {sync.user && <ReminderSettings />}
     <InstallApp />
   </div>;
 }
@@ -249,6 +252,8 @@ function ShareCalendar({ from, to, onChange }: { from: string; to: string; onCha
 }
 
 export function Availability({ calendars, events, day, onShared }: { calendars: Calendar[]; events: Event[]; day: string; onShared?: () => void }) {
+  const [clock, setClock] = useState<Date | null>(null);
+  useEffect(() => { setClock(new Date()); const timer=setInterval(() => setClock(new Date()),30000); return () => clearInterval(timer); }, []);
   const [from, setFrom] = useState(day);
   const [to, setTo] = useState(add(day, 6));
   const [start, setStart] = useState('15:00');
@@ -268,7 +273,8 @@ export function Availability({ calendars, events, day, onShared }: { calendars: 
   const rows: SlotDay[] = [];
   for (let cursor = from; valid && cursor <= to; cursor = add(cursor, 1)) {
     const weekday = new Date(cursor + 'T12:00:00').getDay();
-    if (days.includes(weekday)) rows.push({ day: cursor, slots: freeBlocks(considered, cursor, start, end, minimum, buffer) });
+    const available = clock ? futureStart(cursor, start, clock) : start;
+    if (days.includes(weekday) && available && available < end) rows.push({ day: cursor, slots: freeBlocks(considered, cursor, available, end, minimum, buffer) });
   }
   const message = ['Mijn vrije tijden', ...rows.filter(row => row.slots.length).map(row => format(row.day, { weekday: 'short', day: 'numeric', month: 'short' }) + ' — ' + row.slots.join(', '))].join('\n');
   const shareUrl = (token: string) => location.origin + '/?vrij=' + token;
@@ -346,13 +352,15 @@ export function Availability({ calendars, events, day, onShared }: { calendars: 
       }}>{label}</button>)}
     </div>
     <div className="two"><label>Van<LocalInput kind="date" value={from} onChange={setFrom} /></label><label>Tot en met<LocalInput kind="date" value={to} onChange={setTo} /></label></div>
+    </div>
+    <details className="availability-options"><summary>Tijden en filters aanpassen</summary>
     <div className="two"><label>Vanaf<LocalInput kind="time" value={start} onChange={setStart} /></label><label>Tot<LocalInput kind="time" value={end} onChange={setEnd} /></label></div>
     <div className="two"><label>Minimale duur (min)<input type="number" min={15} max={720} value={minimum} onChange={e => setMinimum(e.target.valueAsNumber || 0)} /></label><label>Buffer (min)<input type="number" min={0} max={120} value={buffer} onChange={e => setBuffer(e.target.valueAsNumber || 0)} /></label></div>
-    </div>
     <fieldset><legend>Dagen</legend><div className="wrap">{['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'].map((label, index) => { const n = (index + 1) % 7; return <label className="check" key={n}><input type="checkbox" checked={days.includes(n)} onChange={e => setDays(current => e.target.checked ? [...current, n] : current.filter(item => item !== n))} />{label}</label>; })}</div></fieldset>
     <fieldset><legend>Agenda’s</legend><div className="wrap">{calendars.map(calendar => <label className="check" key={calendar.id}><input type="checkbox" checked={included.includes(calendar.id)} onChange={e => setIncluded(current => e.target.checked ? [...current, calendar.id] : current.filter(id => id !== calendar.id))} /><span className="availability-dot" style={{ background: calendar.color }} aria-hidden="true" />{calendar.title}</label>)}</div></fieldset>
+    </details>
     {!valid && <p>Kies een geldige periode van maximaal 62 dagen en controleer de tijden en duur.</p>}
-  </section><section className="card form-card form-grid"><div className="panel-heading"><span><Link2 /></span><h2>2. Bekijk je vrije tijden</h2><small>{rows.reduce((total, row) => total + row.slots.length, 0)} blokken</small></div>
+  </section><section className="card form-card form-grid"><div className="panel-heading"><span><Link2 /></span><h2>Je vrije tijden</h2><small>{rows.reduce((total, row) => total + row.slots.length, 0)} blokken</small></div>
     {rows.length ? <div className="availability-results">{rows.map(({ day, slots }) => <div className="availability-day" key={day}>
       <div className="availability-date"><span>{day.slice(-2)}</span><b>{format(day, { weekday: 'long', month: 'short' }).replace(/\s+/g, ' · ')}</b></div>
       {slots.length ? <div className="availability-slots">{slots.map(slot => {
@@ -368,7 +376,7 @@ export function Availability({ calendars, events, day, onShared }: { calendars: 
     </div>
   </section>
     <section className="card form-card form-grid availability-link-card">
-      <div className="panel-heading"><span><Link2 /></span><h2>3. Deel je agenda</h2></div>
+      <div className="panel-heading"><span><Link2 /></span><h2>Deel je agenda</h2></div>
       <p>Bezoekers zien alleen bezette tijden in één kleur. De link gebruikt je gekozen periode, dagen en agenda’s en toont een momentopname.</p>
       {!cloud && <p>Deze lokale link werkt op deze computer zolang de agenda-app draait.</p>}
         <div className="wrap">

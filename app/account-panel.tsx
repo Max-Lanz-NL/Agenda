@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { CloudCheck, Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { stopDeviceReminders } from './reminder-settings';
 import { cloud } from '../lib/proposals';
 import { workspace } from '../lib/workspace';
 import type { useWorkspace } from './use-workspace';
@@ -123,7 +124,7 @@ export function AccountPanel({ sync, welcome = false }: { sync: ReturnType<typeo
     if (!cloud) return;
     setBusy(true);
     try {
-      const { error } = await cloud.auth.signOut({ scope: 'global' });
+      await stopDeviceReminders(); const { error } = await cloud.auth.signOut({ scope: 'global' });
       if (error) throw error;
       setMustSignOut(false);
       setChangingPassword(false);
@@ -158,7 +159,7 @@ export function AccountPanel({ sync, welcome = false }: { sync: ReturnType<typeo
         <button className="control" disabled={busy} onClick={() => void sync.retry()}>Nu synchroniseren</button>
         <button className="control" disabled={busy || !canSignOut} onClick={async () => {
           setBusy(true);
-          try { const { error } = await cloud.auth.signOut({ scope: 'local' }); if (error) throw error; }
+          try { await stopDeviceReminders(); const { error } = await cloud.auth.signOut({ scope: 'local' }); if (error) throw error; }
           catch { setStatus('Uitloggen is niet gelukt. Probeer opnieuw.'); }
           finally { setBusy(false); }
         }}>Uitloggen op dit apparaat</button>

@@ -16,6 +16,9 @@ import { cloud, proposalsRequest, type Proposal } from '../lib/proposals';
 import { useWorkspace } from './use-workspace';
 import { dutchHolidays } from '../lib/holidays';
 import { AccountPanel } from './account-panel';
+import { TaskBoard } from './task-board';
+import { DayStatus } from './day-status';
+import { appointmentDefault } from '../lib/daily';
 import { GettingStarted, Onboarding, updateOnboarding } from './onboarding';
 
 const views = [{ title: 'Dag', icon: Calendar }, { title: 'Week', icon: CalendarDays }, { title: 'Maand', icon: Grid3X3 }, { title: 'Lijst', icon: List }];
@@ -66,6 +69,7 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
 
 export default function Agenda() {
   const [phone, setPhone] = useState(false);
+  const [mobileView, setMobileView] = useState('Dag');
   const [liveLesson, setLiveLesson] = useState(true);
   const swipe = useRef<{x:number;y:number} | null>(null);
   useEffect(() => {
@@ -98,12 +102,12 @@ export default function Agenda() {
   const { setEvents, setCalendars, setPreferences, setTasks, ready } = sync;
   const profileName = preferences.displayName?.trim() || defaultProfileName;
   const initials = profileName.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
-  const completedTasks = tasks.filter(task => task.done).length;
   const [query, setQuery] = useState('');
-  const taskInput = useRef<HTMLInputElement>(null);
   const dateTrigger = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState('');
   const [edit, setEdit] = useState<Event | null>(null);
+  const editorSeed=useRef('');
+  const closeEditor=()=>{if(edit&&JSON.stringify(edit)!==editorSeed.current&&!window.confirm('Wil je je niet-opgeslagen wijzigingen weggooien?'))return;setEdit(null);setLessons([]);};
   const [lessons, setLessons] = useState<Event[]>([]);
   const [publicToken, setPublicToken] = useState('');
   const [now, setNow] = useState<Date | null>(null);
@@ -140,8 +144,10 @@ export default function Agenda() {
     setPublicToken(params.get('vrij') || '');
     if (params.has('vriend')) setPage('Vrienden');
     const today = key(new Date());
-    setDay(today);
-    setMini(today);
+    const requested = params.get('day');
+    const opening = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : today;
+    setDay(opening);
+    setMini(opening);
     if (params.has('account')) setPage('Instellingen');
     setNow(new Date());
     const interval = setInterval(() => setNow(new Date()), 30000);
@@ -220,9 +226,11 @@ export default function Agenda() {
   const selectDay = (value: string) => { setDay(value); setMini(value); };
   const shift = (amount: number) => selectDay(view === 'Maand' ? changeMonth(day, amount) : add(day, amount * (view === 'Dag' || view === 'Lijst' ? 1 : 7)));
 
-  function create(onDay = day, start = '09:00') {
+  function create(onDay = day, start?: string) {
     setLessons([]);
-    setEdit({ id: '', title: '', day: onDay, start, end: time(Math.min(1439, minutes(start) + 60)), calendar: 'personal' });
+    const defaults = start ? { day: onDay, start, end: time(Math.min(1439, minutes(start) + 60)) } : appointmentDefault(onDay, new Date());
+    const draft={ id: '', title: '', ...defaults, calendar: 'personal' };
+    editorSeed.current=JSON.stringify(draft);setEdit(draft);
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -241,7 +249,7 @@ export default function Agenda() {
     setEdit(null);
   }
 
-  function show(event: Event) { setExpandedSchool(null); setEdit(event); setLessons([]); }
+  function show(event: Event) { editorSeed.current=JSON.stringify(event);setExpandedSchool(null); setEdit(event); setLessons([]); }
 
   function gridMinute(clientY: number, target: HTMLElement) {
     const range = target.getBoundingClientRect();
@@ -317,8 +325,6 @@ export default function Agenda() {
   </main>;
 
   const schoolToday = selectedDayEvents.filter(e => e.calendar === 'school');
-  const currentLesson = liveLesson && day === today ? schoolToday.find(e => e.start <= clock && clock < e.end) : undefined;
-  const nextLesson = currentLesson && schoolToday.find(e => e.start >= currentLesson.end);
   let busyUntil = 0;
   const mobileCards = selectedDayEvents.map(event => {
     const grouped = preferences.group && event.calendar === 'school';
@@ -334,7 +340,6 @@ export default function Agenda() {
         <button style={{background:calendar.background}} onClick={() => grouped ? setLessons(schoolToday) : show(event)}>
           <Icon style={{color:calendar.color}}/><span><strong>{grouped ? 'School' : event.title}</strong><small>{event.start} – {end}</small></span>
           {grouped && <ChevronDown/>}
-          {currentLesson && (grouped || event === currentLesson) && <span className="phone-lesson"><b>Nu</b> · {currentLesson.title}{nextLesson && <><br/><b>Hierna</b> · {nextLesson.title}</>}</span>}
         </button>
       </div>
     </div>;
@@ -358,7 +363,7 @@ export default function Agenda() {
       </div>
     </aside>}
     <main>
-      {sync.user && <FeedRefresh key={'feeds:' + sync.user.id} />}
+      {sync.user && <FeedRefresh key={'feeds:' + sync.user.id} show={page === 'Home'} />}
       <header className="topbar">
         <div className="period row">
           {!phone &&           <button className="control sidebar-toggle" aria-label="Navigatie" aria-controls="agenda-navigation" aria-expanded={!navigationCollapsed} onClick={() => { setNavigationCollapsed(value => !value); setMenu(''); }}><PanelLeft /></button>}
@@ -367,8 +372,8 @@ export default function Agenda() {
           {menu === 'date' && <DatePicker value={day} anchor={dateTrigger} markedDays={visible.map(event => event.day)} onChange={selectDay} onClose={restoreFocus => { setMenu(''); if (restoreFocus) dateTrigger.current?.focus({ preventScroll: true }); }} />}
         </div>
         <div className="top-actions row">
-          {phone && page==='Home' && <button className="phone-search" aria-label="Zoeken" onClick={() => {setQuery('');setMenu(menu==='search'?'':'search');}}>{menu==='search'?<X/>:<Search/>}</button>}
-          {(!phone || page!=='Home' || menu==='search') &&           <div className="search"><Search /><input autoFocus={phone && menu==="search"} aria-label="Zoeken in Morwin Agenda" placeholder="Zoeken in je agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
+          {phone && <button className="phone-search" aria-label="Zoeken" onClick={() => {setQuery('');setMenu(menu==='search'?'':'search');}}>{menu==='search'?<X/>:<Search/>}</button>}
+          {(!phone || menu==='search') &&           <div className="search"><Search /><input autoFocus={phone && menu==="search"} aria-label="Zoeken in Morwin Agenda" placeholder="Zoeken in je agenda..." value={query} onChange={e => setQuery(e.target.value)} />{query && <button aria-label="Zoekopdracht wissen" onClick={() => setQuery('')}><X /></button>}
             {query.trim() && <div className="card search-results">{searchResults.length ? searchResults.slice(0, 10).map(event => <button key={event.id} onClick={() => { setMenu("");show(event); setQuery(''); }}><b>{event.title}</b><small>{format(event.day, { day: 'numeric', month: 'short' })} · {event.start}</small></button>) : <p>Geen afspraken gevonden.</p>}</div>}
           </div>}
           <div className="notification-wrap"><button aria-label="Meldingen" className={hasNotification ? 'notification has-proposals' : 'notification'} onClick={() => { setSeenOutcomes(outcomes); setMenu(menu === 'alerts' ? '' : 'alerts'); }}><Bell /></button>{menu === 'alerts' && <div className="card alert-popup proposal-popup">
@@ -386,7 +391,7 @@ export default function Agenda() {
             </div>}</div>
           {page === 'Vrienden'
             ? <button className="primary row" onClick={() => setMenu('friend-invite')}><UserPlus aria-hidden="true" />Uitnodiging maken</button>
-            : page === 'Taken' ? <button className="primary row" onClick={() => taskInput.current?.focus()}><Plus />Nieuwe taak</button>
+            : page === 'Taken' ? null
             : phone ? null : <button className="primary row" onClick={() => create()}><Plus /> Nieuwe afspraak</button>}
         </div>
       </header>
@@ -410,8 +415,18 @@ export default function Agenda() {
           const start=swipe.current; swipe.current=null;
           if (!start || e.touches.length) return;
           const dx=e.changedTouches[0].clientX-start.x, dy=e.changedTouches[0].clientY-start.y;
-          if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.6) selectDay(add(day,dx<0?1:-1));
+          if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.6) selectDay(mobileView === 'Maand' ? changeMonth(day, dx<0?1:-1) : add(day,(dx<0?1:-1)*(mobileView === 'Week' ? 7 : 1)));
         }}>
+        <div className="mobile-view-tabs" role="group" aria-label="Kalenderweergave">{['Dag','Week','Maand'].map(mode => <button key={mode} aria-pressed={mobileView === mode} onClick={() => setMobileView(mode)}>{mode}</button>)}</div>
+        {mobileView === 'Maand' && <div className="phone-list mobile-month"><Month selected={day} month={day} select={value => { selectDay(value); setMobileView('Dag'); }} shift={n => selectDay(changeMonth(day,n))} events={visible} calendars={calendars} groupSchool={preferences.group} holidays={preferences.holidays} large /></div>}
+        {mobileView === 'Week' && <div className="phone-list mobile-week-list">{Array.from({length:7},(_,i) => add(startWeek,i)).map(value => {
+          const items = visible.filter(event => event.day === value); const school = items.filter(event => event.calendar === 'school');
+          return <section key={value}><button className="mobile-week-heading" onClick={() => {selectDay(value);setMobileView('Dag');}}>{format(value,{weekday:'long',day:'numeric',month:'short'})}</button>
+          {holidays.filter(holiday => holiday.day === value).map(holiday => <p className="holiday-label" key={holiday.title}>{holiday.title}</p>)}
+          {items.filter(event => !preferences.group || event.calendar !== 'school' || event.id === school[0]?.id).map(event => <button className="mobile-week-event" key={event.id} onClick={() => event.calendar === 'school' && preferences.group ? setLessons(school) : show(event)}><span>{event.start}</span><b>{event.calendar === 'school' && preferences.group ? 'School' : event.title}</b><small>{event.calendar === 'school' && preferences.group ? school.reduce((end,item) => item.end>end?item.end:end,event.end) : event.end}</small></button>)}
+          {!items.length && !holidays.some(holiday => holiday.day === value) && <p>Geen afspraken</p>}</section>;
+        })}</div>}
+        <div className="phone-day-content" hidden={mobileView !== 'Dag'}>
         <div className="phone-week">{Array.from({length:7},(_,i)=>{
           const d=add(startWeek,i);
           return <button key={d} aria-pressed={day===d} onClick={()=>selectDay(d)}>
@@ -420,7 +435,9 @@ export default function Agenda() {
           </button>;
         })}</div>
         <div className="phone-heading"><h2 aria-live="polite">{day===today?'Vandaag':format(day,{weekday:'long',day:'numeric',month:'long'})}</h2>{day!==today && <button onClick={()=>selectDay(key(new Date()))}>Vandaag</button>}</div>
+        {liveLesson && <DayStatus events={visible} day={day} now={now} show={show} />}
         <div className="phone-list" key={day}>{selectedHolidays.map(holiday => <div className="holiday-list-item" key={holiday.title}><b>{holiday.title}</b><span>Hele dag</span></div>)}{selectedDayEvents.length ? mobileCards : !selectedHolidays.length && <p>Geen afspraken</p>}</div>
+        </div>
       </section> : page === 'Home' ? <div className={detailsCollapsed ? "dashboard details-collapsed" : "dashboard"}>
         <section className="planner">
           <div className="toolbar"><div className="tabs">{views.map(({ title, icon: Icon }) => <button key={title} aria-pressed={view === title} className={view === title ? 'selected' : ''} onClick={() => setView(title)}><Icon /><span>{title}</span></button>)}</div>
@@ -477,51 +494,24 @@ export default function Agenda() {
         {phone && page==='Instellingen' && <label className="card phone-setting">Huidig en volgend lesuur tonen<input type="checkbox" role="switch" checked={liveLesson} onChange={e=>{setLiveLesson(e.target.checked);localStorage.setItem('morwin.liveLesson',e.target.checked?'on':'off');}}/></label>}
         {page === 'Instellingen' && <SettingsPanel preferences={preferences} setPreferences={setPreferences} sync={sync} restartOnboarding={sync.user ? () => { updateOnboarding(sync, { version: 1, status: 'active', step: 0, dismissed: false }); setPage('Home'); } : undefined} />}
 
-        {page === 'Taken' && <div className="task-board">
-          {tasks.length > 0 && <div className="card task-progress">
-            <small>{completedTasks} van {tasks.length} afgerond</small>
-            <progress max={tasks.length} value={completedTasks} aria-label="Afgeronde taken" />
-          </div>}
-          <div className="task-columns">
-            {[false, true].map(done => {
-              const count = done ? completedTasks : tasks.length - completedTasks;
-              return <section className="card form-card task-panel" key={String(done)}>
-                <div className="panel-heading">
-                  <span>{done ? <CircleCheck aria-hidden="true" /> : <ClipboardCheck aria-hidden="true" />}</span>
-                  <h2>{done ? 'Afgerond' : 'Open taken'}</h2>
-                  <small>{count}</small>
-                </div>
-                {!done && <form className="row task-form" onSubmit={event => {
-                  event.preventDefault();
-                  const title = String(new FormData(event.currentTarget).get('task')).trim();
-                  if (title) setTasks(current => [...current, { id: crypto.randomUUID(), title, done: false }]);
-                  event.currentTarget.reset();
-                }}>
-                  <input ref={taskInput} name="task" aria-label="Nieuwe taak" placeholder="Nieuwe taak" required />
-                  <button className="primary row"><Plus aria-hidden="true" />Toevoegen</button>
-                </form>}
-                {count > 0 ? <div className="task-list">{tasks.map((task, i) => task.done === done && <label className="check" key={task.id}>
-                  <input type="checkbox" checked={task.done} onChange={event => setTasks(current => current.map((item, j) => i === j ? { ...item, done: event.target.checked } : item))} />
-                  <span>{task.title}</span>
-                </label>)}</div> : <p className="task-empty">{done ? 'Afgevinkte taken verschijnen hier.' : 'Je hebt geen open taken.'}</p>}
-              </section>;
-            })}
-          </div>
-        </div>}
+        {page === 'Taken' && <TaskBoard tasks={tasks} setTasks={setTasks} />}
       </section>}
       {(!cloud || sync.user) && <Friends key={'friends:' + (sync.user?.id || 'local')} profileName={profileName} active={page === 'Vrienden'} inviteOpen={menu === 'friend-invite'} closeInvite={() => setMenu(current => current === 'friend-invite' ? '' : current)} calendars={calendars} events={[...events, ...booked]} />}
       {sync.user && <Onboarding key={'onboarding:' + sync.user.id} sync={sync} suspended={!!edit || lessons.length > 0} createEvent={() => create()} openSharing={() => setPage('Beschikbaarheid')} finish={() => setPage('Home')} />}
     </main>
-    {(edit || lessons.length > 0) && <div className="overlay" onClick={() => { setEdit(null); setLessons([]); }}><section className="card dialog" role="dialog" aria-modal="true" aria-label={edit ? 'Afspraak' : 'Schoolrooster'} onClick={e => e.stopPropagation()}>
-      <div className="card-heading"><h2>{edit ? edit.id ? 'Afspraakdetails' : 'Afspraak maken' : 'Schoolrooster'}</h2><button aria-label="Sluiten" onClick={() => { setEdit(null); setLessons([]); }}><X /></button></div>
+    {(edit || lessons.length > 0) && <div className="overlay" onClick={closeEditor}><section className={'card dialog' + (edit ? ' quick-appointment' : '')} role="dialog" aria-modal="true" aria-label={edit ? 'Afspraak' : 'Schoolrooster'} onClick={e => e.stopPropagation()}>
+      <div className="card-heading"><h2>{edit ? edit.id ? 'Afspraakdetails' : 'Afspraak maken' : 'Schoolrooster'}</h2><button aria-label="Sluiten" onClick={closeEditor}><X /></button></div>
       {edit?.source === "Voorstel" ? <div className="form-grid"><b>{edit.title}</b><p>{edit.day} · {edit.start} – {edit.end}</p>{edit.note && <p>{edit.note}</p>}</div> : edit ? <form className="form-grid" onSubmit={save}>
         {edit.source && <p>Bron: {edit.source}</p>}
         <label>Titel<input autoFocus required value={edit.title} onChange={e => { setEdit({ ...edit, title: e.target.value }); (e.target.form?.elements.namedItem('end') as HTMLInputElement | null)?.setCustomValidity(''); }} /></label>
         <label>Datum<LocalInput required shortcuts kind="date" value={edit.day} onChange={value => setEdit({ ...edit, day: value })} /></label>
         <div className="two"><label>Begintijd<LocalInput required kind="time" value={edit.start} onChange={value => setEdit({ ...edit, start: value })} /></label><label>Eindtijd<LocalInput required name="end" kind="time" value={edit.end} onChange={value => setEdit({ ...edit, end: value })} /></label></div>
+        <div className="duration-presets" aria-label="Duur van afspraak">{[30,60,90].map(duration => <button type="button" className="control" key={duration} onClick={() => setEdit({ ...edit, end: time(Math.min(1439,minutes(edit.start)+duration)) })}>{duration} min</button>)}</div>
+        <details className="appointment-options" open={edit.id ? true : undefined}><summary>Meer opties</summary>
         <label>Agenda<select value={edit.calendar} onChange={e => setEdit({ ...edit, calendar: e.target.value })}>{calendars.map(calendar => <option key={calendar.id} value={calendar.id}>{calendar.title}</option>)}</select></label>
         <label>Locatie<input value={edit.location || ''} onChange={e => setEdit({ ...edit, location: e.target.value })} /></label>
         <label>Notities<textarea rows={2} value={eventNote(edit)} onChange={e => setEdit({ ...edit, note: e.target.value })} /></label>
+        </details>
         <div className="dialog-actions">{edit.id && <button type="button" className="danger" onClick={() => { setEvents(current => current.filter(event => event.id !== edit.id)); setEdit(null); }}>Verwijderen</button>}<button className="primary" type="submit">Opslaan</button></div>
       </form> : <div className="list-view">{lessons.map(lesson => {
         const match = lesson.title.match(/^(\d+)\s+(.+)$/);

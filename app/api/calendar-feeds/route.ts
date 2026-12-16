@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     } else {
       const { data, error } = await db.from('calendar_feeds').select('*').eq('user_id', user.id);
       if (error || !data) return json({}, 503);
-      feeds = data.filter(feed => !feed.last_synced_at || Date.parse(feed.last_synced_at) < Date.now() - 15 * 60000);
+      feeds = data.filter(feed => input.force === true || !feed.last_synced_at || Date.parse(feed.last_synced_at) < Date.now() - 15 * 60000);
     }
     let count = 0;
     for (const feed of feeds) {
