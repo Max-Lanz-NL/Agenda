@@ -792,8 +792,8 @@ html[data-input-modality=pointer] .calendar-setting-icon { outline: none; }
  .mobile-month .large-month .month-overflow { display:block; font-size:.6rem; }
  .mobile-month .large-month .month-grid > button { padding:3px; min-height:78px; }
  .mobile-month .holiday-label { font-size:.6rem; padding:2px; }
- .overlay:has(.quick-appointment) { align-items:end; padding:0; }
- .quick-appointment { width:100%; max-height:calc(100dvh - env(safe-area-inset-top) - 12px); border-radius:20px 20px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain; }
+ .overlay:has(.quick-appointment) { align-items:end; padding:0; bottom:var(--keyboard-inset,0px); }
+ .quick-appointment { width:100%; max-height:calc(var(--visual-height,100dvh) - env(safe-area-inset-top) - 12px); border-radius:20px 20px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); overflow-y:auto; overscroll-behavior:contain; }
  .quick-appointment .dialog-actions { position:sticky; bottom:calc(-18px - env(safe-area-inset-bottom)); background:var(--surface); margin-inline:-18px; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); z-index:2; }
  .quick-appointment .dialog-actions .primary { flex:1; min-height:48px; }
  .quick-appointment input,.quick-appointment textarea,.quick-appointment select,.daily-tasks input { font-size:16px; }

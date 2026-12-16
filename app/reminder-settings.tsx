@@ -24,6 +24,8 @@ export function ReminderSettings() {
   },[]);
   if (!cloud) return null;
   const enable=async()=>{
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    if(ios&&!window.matchMedia('(display-mode: standalone)').matches&&!(navigator as Navigator & {standalone?:boolean}).standalone){setStatus('Voeg Morwin eerst toe aan je beginscherm via Delen → Zet op beginscherm. Open daarna de app om herinneringen aan te zetten.');return;}
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {setStatus('Open Morwin via het beginscherm van je iPhone om herinneringen te gebruiken.');return;}
     // Ask directly inside the tap handler: Safari requires a user gesture.
     const permission=Notification.permission==='default'?Notification.requestPermission():Promise.resolve(Notification.permission);
