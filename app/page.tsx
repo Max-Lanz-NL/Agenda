@@ -11,6 +11,7 @@ import { resolveCalendarIcon } from '../lib/calendar-icons';
 
 import { cloud, proposalsRequest, type Proposal } from '../lib/proposals';
 import { useWorkspace } from './use-workspace';
+import { dutchHolidays } from '../lib/holidays';
 import { AccountPanel } from './account-panel';
 
 const views = [{ title: 'Dag', icon: Calendar }, { title: 'Week', icon: CalendarDays }, { title: 'Maand', icon: Grid3X3 }, { title: 'Lijst', icon: List }];
@@ -18,7 +19,8 @@ const navigation = [{ title: 'Home', icon: House }, { title: "Agenda’s", icon:
 const hours = Array.from({ length: 15 }, (_, i) => i + 8);
 const eventIcon = (event: Event) => event.calendar === 'school' ? GraduationCap : event.calendar === 'sport' ? Flag : event.calendar === 'study' ? House : event.title === 'Diner' ? Utensils : Dumbbell;
 
-function Month({ selected, month, select, shift, events, calendars, groupSchool = false, large = false }: { selected: string; month: string; select: (d: string) => void; shift?: (n: number) => void; events: Event[]; calendars?: typeof defaults; groupSchool?: boolean; large?: boolean }) {
+function Month({ selected, month, select, shift, events, calendars, groupSchool = false, large = false, holidays = false }: { selected: string; month: string; select: (d: string) => void; shift?: (n: number) => void; events: Event[]; calendars?: typeof defaults; groupSchool?: boolean; large?: boolean; holidays?: boolean }) {
+  const monthHolidays = holidays ? [-1, 0, 1].flatMap(offset => dutchHolidays(Number(month.slice(0, 4)) + offset)) : [];
   const first = monthStart(month);
   const start = monday(first);
   const next = changeMonth(first, 1);
@@ -28,6 +30,7 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
     <div className="month-grid">{labels.map(label => <span className="weekday" key={label}>{label}</span>)}
       {Array.from({ length: count }, (_, i) => {
         const day = add(start, i);
+        const dayHolidays = monthHolidays.filter(holiday => holiday.day === day);
         const dayEvents = events.filter(event => event.day === day);
         const school = large && groupSchool ? dayEvents.filter(event => event.calendar === 'school') : [];
         const entries = school.length ? dayEvents.flatMap(event => {
@@ -39,16 +42,18 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
         const modifiers = [day === selected && 'chosen', (day < first || day >= next) && 'outside', large && i % 7 >= 5 && 'weekend'].filter(Boolean).join(' ');
         return <button key={day} className={modifiers} onClick={() => select(day)}
           aria-label={large ? format(day, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + entries.length + ' afspraken' : undefined}
+          title={dayHolidays.map(holiday => holiday.title).join(', ') || undefined}
           aria-pressed={large ? day === selected : undefined}>
           <span className={large ? 'month-date' : undefined}>{date(day).getDate()}</span>
           {large ? <>
+            {dayHolidays.map(holiday => <span className="holiday-label" key={holiday.title}>{holiday.title}</span>)}
             {entries.slice(0, 3).map(event => <span className="month-event" key={event.id}
               style={{ '--month-color': calendars?.find(calendar => calendar.id === event.calendar)?.color || 'var(--accent)' } as React.CSSProperties}>
               <span>{event.start}{school[0]?.id === event.id && '–' + event.end}</span><b>{event.title}</b>
             </span>)}
             {entries.length > 3 && <small className="month-overflow">+{entries.length - 3} meer</small>}
             {entries.length > 0 && <small className="month-mobile-count">{entries.length}</small>}
-          </> : entries.length > 0 && <i />}
+          </> : (entries.length > 0 || dayHolidays.length > 0) && <i />}
         </button>;
       })}
     </div>
@@ -136,6 +141,8 @@ export default function Agenda() {
 
   const visible = [...events, ...booked].filter(event => calendars.some(calendar => calendar.id === event.calendar && calendar.visible)).sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start));
   const today = now ? key(now) : '';
+  const holidays = preferences.holidays ? [-1, 0, 1].flatMap(offset => dutchHolidays(Number(day.slice(0, 4)) + offset)) : [];
+  const selectedHolidays = holidays.filter(holiday => holiday.day === day);
   const selectedDayEvents = visible.filter(event => event.day === day);
   const startWeek = monday(day);
   const days = view === 'Dag' ? [day] : Array.from({ length: 7 }, (_, i) => add(startWeek, i));
@@ -315,10 +322,10 @@ export default function Agenda() {
           <div className="toolbar"><div className="tabs">{views.map(({ title, icon: Icon }) => <button key={title} aria-pressed={view === title} className={view === title ? 'selected' : ''} onClick={() => setView(title)}><Icon /><span>{title}</span></button>)}</div>
             <div className="row toolbar-nav"><button className="control sidebar-toggle" aria-label="Zijpaneel" aria-controls="agenda-details" aria-expanded={!detailsCollapsed} onClick={() => setDetailsCollapsed(value => !value)}><PanelRight /></button><button className="control today" onClick={() => selectDay(key(new Date()))}>Vandaag</button><button className="control" aria-label="Vorige" onClick={() => shift(-1)}><ChevronLeft /></button><button className="control" aria-label="Volgende" onClick={() => shift(1)}><ChevronRight /></button></div>
           </div>
-          {view === 'Maand' ? <Month selected={day} month={day} select={d => { selectDay(d); setView('Dag'); }} events={visible} calendars={calendars} groupSchool={preferences.group} large /> : view === 'Lijst' ? <div className="card list-view">{selectedDayEvents.length ? selectedDayEvents.map(event => <button key={event.id} onClick={() => show(event)}><b>{event.title}</b><span>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })} · {event.start} – {event.end}</span></button>) : <p>Geen afspraken op deze datum.</p>}</div> : <div className="calendar-scroll" role="region" aria-label={view + "kalender"} tabIndex={0}>
-            <div className={'calendar ' + (view === 'Dag' ? 'single' : '')} style={{ '--columns': days.length } as React.CSSProperties}>
+          {view === 'Maand' ? <Month selected={day} month={day} select={d => { selectDay(d); setView('Dag'); }} events={visible} calendars={calendars} groupSchool={preferences.group} holidays={preferences.holidays} large /> : view === 'Lijst' ? <div className="card list-view">{selectedHolidays.map(holiday => <div className="holiday-list-item" key={holiday.title}><b>{holiday.title}</b><span>Hele dag · Nederlandse feestdag</span></div>)}{selectedDayEvents.length ? selectedDayEvents.map(event => <button key={event.id} onClick={() => show(event)}><b>{event.title}</b><span>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })} · {event.start} – {event.end}</span></button>) : !selectedHolidays.length && <p>Geen afspraken op deze datum.</p>}</div> : <div className="calendar-scroll" role="region" aria-label={view + "kalender"} tabIndex={0}>
+            <div className={'calendar ' + (view === 'Dag' ? 'single' : '') + (days.some(value => holidays.some(holiday => holiday.day === value)) ? ' has-holidays' : '')} style={{ '--columns': days.length } as React.CSSProperties}>
               <div className="grid-header week-number">W{week}</div>
-              {days.map((value, i) => <div key={value} className="grid-header"><button className={value === day || value === today ? 'day-selected' : ''} onClick={() => selectDay(value)}>{view === 'Dag' ? format(value, { weekday: 'long', day: 'numeric' }) : labels[i] + ' ' + date(value).getDate()}</button></div>)}
+              {days.map((value, i) => <div key={value} className="grid-header"><button className={value === day || value === today ? 'day-selected' : ''} onClick={() => selectDay(value)}>{view === 'Dag' ? format(value, { weekday: 'long', day: 'numeric' }) : labels[i] + ' ' + date(value).getDate()}</button>{holidays.filter(holiday => holiday.day === value).map(holiday => <span className="holiday-label" key={holiday.title} title={holiday.title}>{holiday.title}</span>)}</div>)}
               <div className="time-labels">{hours.map(hour => <span key={hour}>{time(hour * 60)}</span>)}</div>
               {days.map(value => {
                 const dayEvents = visible.filter(event => event.day === value);
@@ -354,7 +361,7 @@ export default function Agenda() {
           </div>}
         </section>
         <aside id="agenda-details" className="right-panel" hidden={detailsCollapsed}>
-          <Month selected={day} month={mini} select={selectDay} shift={n => setMini(changeMonth(mini, n))} events={visible} />
+          <Month selected={day} month={mini} select={selectDay} shift={n => setMini(changeMonth(mini, n))} events={visible} holidays={preferences.holidays} />
           <section className="card upcoming"><div className="card-heading"><h2>Aankomende events</h2><button className="text-button" onClick={() => { setView('Lijst'); selectDay(upcomingCards[0]?.event.day || day); }}>Naar lijst <ArrowRight /></button></div>
             {upcomingCards.length ? upcomingCards.map(({ event, lessons }) => { const Icon = resolveCalendarIcon(calendars.find(item => item.id === event.calendar)?.icon) || eventIcon(event); const calendar = calendars.find(item => item.id === event.calendar)!; return <button key={event.id} className="upcoming-item" onClick={() => lessons ? setLessons(lessons) : show(event)}><span className="event-icon" style={{ color: calendar.color, background: calendar.background }}><Icon /></span><span><b>{event.title}</b><small>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })}, {event.start} – {event.end}</small></span></button>; }) : <p>Geen komende afspraken.</p>}
           </section>

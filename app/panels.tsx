@@ -22,6 +22,7 @@ export function SettingsPanel({ preferences, setPreferences, sync }: { preferenc
   return <div className="card form-card form-grid"><h2>Weergave</h2>
     <label className="check"><input type="checkbox" checked={preferences.group} onChange={e => setPreferences(current => ({ ...current, group: e.target.checked }))} />Schooluren samenvoegen</label>
     <label className="check"><input type="checkbox" checked={preferences.dark} onChange={e => setPreferences(current => ({ ...current, dark: e.target.checked }))} />Donkere modus</label>
+    <label className="check"><input type="checkbox" checked={preferences.holidays ?? false} onChange={e => setPreferences(current => ({ ...current, holidays: e.target.checked }))} />Nederlandse feestdagen tonen</label>
     <h2>Account</h2><label>Profielnaam<input type="text" maxLength={60} value={preferences.displayName ?? defaultProfileName} onChange={event => setPreferences(current => ({ ...current, displayName: event.target.value }))} onBlur={event => { const displayName = event.target.value.trim() || defaultProfileName; setPreferences(current => ({ ...current, displayName })); }} /></label>
     <AccountPanel sync={sync} />
     <InstallApp />

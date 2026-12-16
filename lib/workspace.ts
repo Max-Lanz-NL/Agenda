@@ -1,7 +1,7 @@
 import { syncFingerprint } from './sync-state.ts';
 import { defaults, demo, type Event, type CalendarSettings } from './calendar.ts';
 
-export type Preferences = { group: boolean; dark: boolean; displayName?: string };
+export type Preferences = { group: boolean; dark: boolean; displayName?: string; holidays?: boolean };
 export type Task = { id: string; title: string; done: boolean };
 export type Workspace = { events: Event[]; calendars: CalendarSettings[]; preferences: Preferences; tasks: Task[] };
 export type Snapshot = { data: Workspace; revision: number };
@@ -16,6 +16,7 @@ export function workspace(value: unknown): Workspace {
   const data = value as Workspace;
   if (!data || !Array.isArray(data.events) || !Array.isArray(data.calendars) || !Array.isArray(data.tasks) ||
     !data.preferences || typeof data.preferences.group !== 'boolean' || typeof data.preferences.dark !== 'boolean' ||
+    (data.preferences.holidays !== undefined && typeof data.preferences.holidays !== 'boolean') ||
     !data.events.every(event => event && typeof event.id === 'string' && typeof event.title === 'string' &&
       /^\d{4}-\d{2}-\d{2}$/.test(event.day) && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.start) &&
       /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(event.end) && event.end > event.start && typeof event.calendar === 'string') ||
