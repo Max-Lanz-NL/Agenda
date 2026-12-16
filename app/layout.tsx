@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import './globals.css';
+import { InputModality } from './input-modality';
 
-export const metadata = { title: 'Agenda', description: 'Jouw week in overzicht', applicationName: 'Agenda', appleWebApp: { capable: true, title: 'Agenda', statusBarStyle: 'default' }, icons: { apple: '/icon-180.png', icon: '/icon-192.png' } };
-export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#6d4aff' };
+export const metadata = { title: 'Morwin Agenda', description: 'Morwin Agenda — je afspraken, schoolrooster en taken op één plek.', applicationName: 'Morwin Agenda', appleWebApp: { capable: true, title: 'Morwin Agenda', statusBarStyle: 'default' } };
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#281b3d' };
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="nl"><body>{children}</body></html>;
+  return <html lang="nl"><body><InputModality />{children}</body></html>;
 }

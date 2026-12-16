@@ -1,7 +1,8 @@
 import { syncFingerprint } from './sync-state.ts';
 import { defaults, demo, type Event, type CalendarSettings } from './calendar.ts';
 
-export type Preferences = { group: boolean; dark: boolean; displayName?: string; holidays?: boolean };
+export type OnboardingState = { version: 1; status: 'active' | 'completed' | 'skipped'; step: number; dismissed?: boolean; profileDone?: boolean; calendarDone?: boolean; eventDone?: boolean; schoolDone?: boolean; shareDone?: boolean };
+export type Preferences = { group: boolean; dark: boolean; displayName?: string; onboarding?: OnboardingState; holidays?: boolean };
 export type Task = { id: string; title: string; done: boolean };
 export type Workspace = { events: Event[]; calendars: CalendarSettings[]; preferences: Preferences; tasks: Task[] };
 export type Snapshot = { data: Workspace; revision: number };
@@ -206,3 +207,4 @@ export class WorkspaceSync {
 export function isWorkspace(value: unknown): value is Workspace {
   try { workspace(value); return true; } catch { return false; }
 }
+

@@ -18,7 +18,7 @@ function readCache(key: string): Cache | null {
 export function useWorkspace() {
   const [state, setState] = useState<SyncState>({ data: emptyWorkspace(), status: 'loading', message: 'Agenda laden…' });
   const [ready, setReady] = useState(false);
-  const [user, setUser] = useState<{ id: string; email: string } | null>(null);
+  const [user, setUser] = useState<{ id: string; email: string; displayName?: string } | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [hasLocalData, setHasLocalData] = useState(false);
   const sync = useRef<WorkspaceSync | null>(null);
@@ -41,14 +41,14 @@ export function useWorkspace() {
     }
     setHasLocalData(local.current.data.events.length > 0 || local.current.data.tasks.length > 0);
 
-    function selectAccount(account: { id: string; email?: string } | null) {
+    function selectAccount(account: { id: string; email?: string; user_metadata?: { full_name?: string; name?: string } } | null) {
       if (!active || identity === (account?.id || null)) return;
       identity = account?.id || null;
       serial++;
       const generation = serial;
       sync.current?.stop();
       if (debounce.current) clearTimeout(debounce.current);
-      setUser(account ? { id: account.id, email: account.email || '' } : null);
+      setUser(account ? { id: account.id, email: account.email || '', displayName: account.user_metadata?.full_name || account.user_metadata?.name } : null);
       const key = account ? accountKey(account.id) : guestKey;
       let cache: Cache;
       try { cache = account ? readCache(key) || { data: emptyWorkspace(), base: null } : local.current; }
@@ -172,3 +172,4 @@ export function useWorkspace() {
   return { ...state, ready, user, recovering, hasLocalData, editable: !!sync.current, setEvents, setCalendars, setPreferences, setTasks, restore, importLocal, exportData,
     retry: () => sync.current?.sync(), resolve: (useLocal: boolean) => sync.current?.resolve(useLocal) };
 }
+
