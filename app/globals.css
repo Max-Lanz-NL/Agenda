@@ -742,11 +742,6 @@ html[data-input-modality=pointer] .calendar-setting-icon { outline: none; }
 }
 
 /* Daily use: compact phone flows and accessible controls. */
-.day-status { border:1px solid var(--line); background:var(--soft); border-radius:14px; padding:12px 14px; margin-bottom:12px; }
-.day-status > small { color:var(--accent); font-weight:650; }
-.day-status button { display:grid; gap:4px; width:100%; text-align:left; min-height:44px; margin-top:5px; }
-.day-status span,.day-status p { font-size:.85rem; }
-.day-status p { margin:5px 0 0; }
 .mobile-view-tabs { display:flex; padding:3px; border:1px solid var(--line); border-radius:11px; margin:4px 0 10px; flex-shrink:0; }
 .mobile-view-tabs button { flex:1; min-height:40px; border-radius:8px; color:var(--muted); }
 .mobile-view-tabs [aria-pressed=true] { background:var(--soft); color:var(--accent); font-weight:650; }
@@ -781,11 +776,8 @@ html[data-input-modality=pointer] .calendar-setting-icon { outline: none; }
 @media(max-width:650px){
  .topbar .top-actions .search { position:absolute; top:100%; left:0; right:0; z-index:12; background:var(--surface); }
  .topbar { position:relative; }
- .phone-day .day-status { flex-shrink:0; }
  .phone-day .phone-week { padding-block:3px 7px; }
  .phone-day .phone-heading { padding-block:10px; }
- .phone-day .day-status > small { font-size:.72rem; }
- .phone-day .day-status strong { font-size:.9rem; }
  .mobile-month .large-month .month-event { display:flex; font-size:.6rem; padding:2px; }
  .mobile-month .large-month .month-event > span { display:none; }
  .mobile-month .large-month .month-mobile-count { display:none; }
@@ -815,3 +807,23 @@ html[data-input-modality=pointer] .calendar-setting-icon { outline: none; }
  .shell > main > .topbar .top-actions > .primary svg { width:22px; height:22px; }
  .month .card-heading .row button,.morwin-date-picker .date-picker-arrows button { min-width:44px; min-height:44px; }
 }
+
+[data-lesson-day] { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.lesson-peek {
+  margin:auto; padding:22px; background:var(--surface); color:var(--ink); width:min(360px,calc(100vw - 32px));
+  border:1px solid var(--line); border-radius:22px; box-shadow:0 12px 64px #15192d26;
+  text-align:left; overflow-wrap:anywhere; max-height:calc(100dvh - 40px); cursor:pointer;
+}
+.lesson-peek::backdrop { background:#15192d66; backdrop-filter:blur(4px); }
+.lesson-top { display:flex; align-items:center; gap:9px; color:var(--muted); font-size:.88rem; font-weight:550; margin-bottom:16px; }
+.lesson-top svg,.lesson-peek small { color:var(--accent); }
+.lesson-top button { display:grid; place-items:center; margin-left:auto; background:var(--canvas); border-radius:50%; width:40px; height:40px; }
+.lesson-peek small { display:block; font-size:.82rem; font-weight:650; margin-bottom:4px; }
+.lesson-peek h2 { margin:0; font-size:1.55rem; line-height:1.25; }
+.lesson-peek p { margin:6px 0 0; color:var(--muted); font-size:.98rem; font-variant-numeric:tabular-nums; }
+.lesson-next { margin-top:18px; padding:14px; border-radius:13px; background:var(--canvas); }
+.lesson-peek>span { display:block; font-size:.78rem; color:var(--muted); text-align:center; margin-top:20px; }
+html:has(.lesson-peek[open]) { overflow:hidden; }
+.mobile-week-event { border-left:3px solid var(--week-color); padding-inline:10px; }
+.mobile-week-event b { min-width:0; overflow-wrap:anywhere; }
+.dark .phone-entry button { color:var(--ink); background:color-mix(in srgb,var(--entry-color) 20%,var(--surface)) !important; }

@@ -81,6 +81,6 @@ export function nextEvents(events: Event[], today: string, clock: string) {
 
 // A manual appointment may also be called Gym. Ownership is verified server-side in Gym.
 export function isGymBlock(event: Event) {
-  return event.calendar === 'morwin-gym' && event.title === 'Gym' &&
+  return (event.calendar === 'sport' || event.calendar === 'morwin-gym') &&
     /^mg-auto-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(event.id);
 }

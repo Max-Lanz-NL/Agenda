@@ -54,7 +54,7 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
           <span className={large ? 'month-date' : undefined}>{date(day).getDate()}</span>
           {large ? <>
             {dayHolidays.map(holiday => <span className="holiday-label" key={holiday.title}>{holiday.title}</span>)}
-            {entries.slice(0, 3).map(event => <span className="month-event" key={event.id}
+            {entries.slice(0, 3).map(event => <span className="month-event" key={event.id} data-lesson-day={event.calendar==='school'?day:undefined}
               style={{ '--month-color': calendars?.find(calendar => calendar.id === event.calendar)?.color || 'var(--accent)' } as React.CSSProperties}>
               <span>{event.start}{school[0]?.id === event.id && '–' + event.end}</span><b>{event.title}</b>
             </span>)}
@@ -70,14 +70,12 @@ function Month({ selected, month, select, shift, events, calendars, groupSchool 
 export default function Agenda() {
   const [phone, setPhone] = useState(false);
   const [mobileView, setMobileView] = useState('Dag');
-  const [liveLesson, setLiveLesson] = useState(true);
   const swipe = useRef<{x:number;y:number} | null>(null);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 650px)');
     const update = () => setPhone(media.matches);
     update();
     media.addEventListener('change', update);
-    setLiveLesson(localStorage.getItem('morwin.liveLesson') !== 'off');
     return () => media.removeEventListener('change', update);
   }, []);
   const [navigationCollapsed, setNavigationCollapsed] = useState(false);
@@ -98,7 +96,10 @@ export default function Agenda() {
   const [day, setDay] = useState(initialDay);
   const [mini, setMini] = useState(initialDay);
   const sync = useWorkspace();
-  const { events, calendars, preferences, tasks } = sync.data;
+  const { events, preferences, tasks } = sync.data;
+  // Retire the unused generated category without changing a saved workspace or hiding custom calendars.
+  const calendars = sync.data.calendars.filter(c => c.id !== 'morwin-gym' || c.title !== 'Gym' ||
+    c.color.toLowerCase() !== '#dc2626' || c.icon !== 'sport' || !c.visible || events.some(e => e.calendar === c.id));
   const { setEvents, setCalendars, setPreferences, setTasks, ready } = sync;
   const profileName = preferences.displayName?.trim() || defaultProfileName;
   const initials = profileName.split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
@@ -303,7 +304,7 @@ export default function Agenda() {
     if (to <= from) return null;
     const editable = !group && !event.source && !isGymBlock(event);
     return <div key={event.id} className={'event' + (editable ? ' event-editable' : '')} style={{ top: (from - 480) / 9 + '%', height: (to - from) / 9 + '%', '--event-color': calendar.color } as React.CSSProperties} onClick={e => e.stopPropagation()}>
-      <button type="button" className="event-main" data-school-trigger={group ? event.day : undefined} aria-expanded={group ? expandedSchool === event.day : undefined} onClick={() => group ? setExpandedSchool(current => current === event.day ? null : event.day) : show(event)}>
+      <button type="button" className="event-main" data-lesson-day={event.calendar==='school'?event.day:undefined} data-school-trigger={group ? event.day : undefined} aria-expanded={group ? expandedSchool === event.day : undefined} onClick={() => group ? setExpandedSchool(current => current === event.day ? null : event.day) : show(event)}>
         <strong><Icon />{event.title}</strong><span>{event.start} – {event.end}</span>{group && <ChevronDown className="event-expand" />}
       </button>
       {editable && (['move', 'resize'] as const).map(mode => <button key={mode} type="button" className={'event-handle ' + mode}
@@ -337,7 +338,7 @@ export default function Agenda() {
     return <div key={event.id}>
       {gap >= 30 && <div className="phone-gap">{[gap >= 60 && Math.floor(gap/60)+' uur', gap%60 > 0 && gap%60+' min'].filter(Boolean).join(' ')} vrij</div>}
       <div className="phone-entry"><time>{event.start}</time>
-        <button style={{background:calendar.background}} onClick={() => grouped ? setLessons(schoolToday) : show(event)}>
+        <button data-lesson-day={event.calendar==='school'?event.day:undefined} style={{background:calendar.background,'--entry-color':calendar.color} as React.CSSProperties} onClick={() => grouped ? setLessons(schoolToday) : show(event)}>
           <Icon style={{color:calendar.color}}/><span><strong>{grouped ? 'School' : event.title}</strong><small>{event.start} – {end}</small></span>
           {grouped && <ChevronDown/>}
         </button>
@@ -423,7 +424,7 @@ export default function Agenda() {
           const items = visible.filter(event => event.day === value); const school = items.filter(event => event.calendar === 'school');
           return <section key={value}><button className="mobile-week-heading" onClick={() => {selectDay(value);setMobileView('Dag');}}>{format(value,{weekday:'long',day:'numeric',month:'short'})}</button>
           {holidays.filter(holiday => holiday.day === value).map(holiday => <p className="holiday-label" key={holiday.title}>{holiday.title}</p>)}
-          {items.filter(event => !preferences.group || event.calendar !== 'school' || event.id === school[0]?.id).map(event => <button className="mobile-week-event" key={event.id} onClick={() => event.calendar === 'school' && preferences.group ? setLessons(school) : show(event)}><span>{event.start}</span><b>{event.calendar === 'school' && preferences.group ? 'School' : event.title}</b><small>{event.calendar === 'school' && preferences.group ? school.reduce((end,item) => item.end>end?item.end:end,event.end) : event.end}</small></button>)}
+          {items.filter(event => !preferences.group || event.calendar !== 'school' || event.id === school[0]?.id).map(event => <button className="mobile-week-event" key={event.id} data-lesson-day={event.calendar==='school'?event.day:undefined} style={{'--week-color':calendars.find(c=>c.id===event.calendar)?.color} as React.CSSProperties} onClick={() => event.calendar === 'school' && preferences.group ? setLessons(school) : show(event)}><span>{event.start}</span><b>{event.calendar === 'school' && preferences.group ? 'School' : event.title}</b><small>{event.calendar === 'school' && preferences.group ? school.reduce((end,item) => item.end>end?item.end:end,event.end) : event.end}</small></button>)}
           {!items.length && !holidays.some(holiday => holiday.day === value) && <p>Geen afspraken</p>}</section>;
         })}</div>}
         <div className="phone-day-content" hidden={mobileView !== 'Dag'}>
@@ -435,7 +436,6 @@ export default function Agenda() {
           </button>;
         })}</div>
         <div className="phone-heading"><h2 aria-live="polite">{day===today?'Vandaag':format(day,{weekday:'long',day:'numeric',month:'long'})}</h2>{day!==today && <button onClick={()=>selectDay(key(new Date()))}>Vandaag</button>}</div>
-        {liveLesson && <DayStatus events={visible} day={day} now={now} show={show} />}
         <div className="phone-list" key={day}>{selectedHolidays.map(holiday => <div className="holiday-list-item" key={holiday.title}><b>{holiday.title}</b><span>Hele dag</span></div>)}{selectedDayEvents.length ? mobileCards : !selectedHolidays.length && <p>Geen afspraken</p>}</div>
         </div>
       </section> : page === 'Home' ? <div className={detailsCollapsed ? "dashboard details-collapsed" : "dashboard"}>
@@ -443,7 +443,7 @@ export default function Agenda() {
           <div className="toolbar"><div className="tabs">{views.map(({ title, icon: Icon }) => <button key={title} aria-pressed={view === title} className={view === title ? 'selected' : ''} onClick={() => setView(title)}><Icon /><span>{title}</span></button>)}</div>
             <div className="row toolbar-nav"><button className="control sidebar-toggle" aria-label="Kalenderdetails tonen of verbergen" aria-controls="agenda-details" aria-expanded={!detailsCollapsed} onClick={() => setDetailsCollapsed(value => !value)}><PanelRight /></button><button className="control today" onClick={() => selectDay(key(new Date()))}>Vandaag</button><button className="control" aria-label="Vorige" onClick={() => shift(-1)}><ChevronLeft /></button><button className="control" aria-label="Volgende" onClick={() => shift(1)}><ChevronRight /></button></div>
           </div>
-          {view === 'Maand' ? <Month selected={day} month={day} select={d => { selectDay(d); setView('Dag'); }} events={visible} calendars={calendars} groupSchool={preferences.group} holidays={preferences.holidays} large /> : view === 'Lijst' ? <div className="card list-view">{selectedHolidays.map(holiday => <div className="holiday-list-item" key={holiday.title}><b>{holiday.title}</b><span>Hele dag · Nederlandse feestdag</span></div>)}{selectedDayEvents.length ? selectedDayEvents.map(event => <button key={event.id} onClick={() => show(event)}><b>{event.title}</b><span>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })} · {event.start} – {event.end}</span></button>) : !selectedHolidays.length && <p>Geen afspraken op deze datum.</p>}</div> : <div className="calendar-scroll" role="region" aria-label={view + "kalender"} tabIndex={0}>
+          {view === 'Maand' ? <Month selected={day} month={day} select={d => { selectDay(d); setView('Dag'); }} events={visible} calendars={calendars} groupSchool={preferences.group} holidays={preferences.holidays} large /> : view === 'Lijst' ? <div className="card list-view">{selectedHolidays.map(holiday => <div className="holiday-list-item" key={holiday.title}><b>{holiday.title}</b><span>Hele dag · Nederlandse feestdag</span></div>)}{selectedDayEvents.length ? selectedDayEvents.map(event => <button key={event.id} data-lesson-day={event.calendar==='school'?event.day:undefined} onClick={() => show(event)}><b>{event.title}</b><span>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })} · {event.start} – {event.end}</span></button>) : !selectedHolidays.length && <p>Geen afspraken op deze datum.</p>}</div> : <div className="calendar-scroll" role="region" aria-label={view + "kalender"} tabIndex={0}>
             <div className={'calendar ' + (view === 'Dag' ? 'single' : '') + (days.some(value => holidays.some(holiday => holiday.day === value)) ? ' has-holidays' : '')} style={{ '--columns': days.length } as React.CSSProperties}>
               <div className="grid-header week-number">W{week}</div>
               {days.map((value, i) => <div key={value} className="grid-header"><button className={value === day || value === today ? 'day-selected' : ''} onClick={() => selectDay(value)}>{view === 'Dag' ? format(value, { weekday: 'long', day: 'numeric' }) : labels[i] + ' ' + date(value).getDate()}</button>{holidays.filter(holiday => holiday.day === value).map(holiday => <span className="holiday-label" key={holiday.title} title={holiday.title}>{holiday.title}</span>)}</div>)}
@@ -484,14 +484,13 @@ export default function Agenda() {
         <aside id="agenda-details" className="right-panel" hidden={detailsCollapsed}>
           <Month selected={day} month={mini} select={selectDay} shift={n => setMini(changeMonth(mini, n))} events={visible} holidays={preferences.holidays} />
           <section className="card upcoming"><div className="card-heading"><h2>Komende afspraken</h2><button className="text-button" onClick={() => { setView('Lijst'); selectDay(upcomingCards[0]?.event.day || day); }}>Naar lijst <ArrowRight /></button></div>
-            {upcomingCards.length ? upcomingCards.map(({ event, lessons }) => { const Icon = resolveCalendarIcon(calendars.find(item => item.id === event.calendar)?.icon) || eventIcon(event); const calendar = calendars.find(item => item.id === event.calendar)!; return <button key={event.id} className="upcoming-item" onClick={() => lessons ? setLessons(lessons) : show(event)}><span className="event-icon" style={{ color: calendar.color, background: calendar.background }}><Icon /></span><span><b>{event.title}</b><small>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })}, {event.start} – {event.end}</small></span></button>; }) : <p>Geen komende afspraken.</p>}
+            {upcomingCards.length ? upcomingCards.map(({ event, lessons }) => { const Icon = resolveCalendarIcon(calendars.find(item => item.id === event.calendar)?.icon) || eventIcon(event); const calendar = calendars.find(item => item.id === event.calendar)!; return <button key={event.id} className="upcoming-item" data-lesson-day={event.calendar==='school'?event.day:undefined} onClick={() => lessons ? setLessons(lessons) : show(event)}><span className="event-icon" style={{ color: calendar.color, background: calendar.background }}><Icon /></span><span><b>{event.title}</b><small>{format(event.day, { weekday: 'short', day: 'numeric', month: 'short' })}, {event.start} – {event.end}</small></span></button>; }) : <p>Geen komende afspraken.</p>}
           </section>
           <button className="share-card" onClick={() => setPage('Beschikbaarheid')}><span className="share-icon"><Link2 /></span><span><b>Beschikbaarheid delen</b><small>Deel je vrije tijden met een link</small></span><ChevronRight /></button>
         </aside>
       </div> : <section className="content" key={sync.user?.id || 'local'}>
         {page === "Agenda’s" && <Calendars calendars={calendars} setCalendars={setCalendars} setEvents={setEvents} onSchoolConnected={() => updateOnboarding(sync, { schoolDone: true })} />}
         {page === 'Beschikbaarheid' && <Availability calendars={calendars} events={[...events, ...booked]} day={day} onShared={() => updateOnboarding(sync, { shareDone: true })} />}
-        {phone && page==='Instellingen' && <label className="card phone-setting">Huidig en volgend lesuur tonen<input type="checkbox" role="switch" checked={liveLesson} onChange={e=>{setLiveLesson(e.target.checked);localStorage.setItem('morwin.liveLesson',e.target.checked?'on':'off');}}/></label>}
         {page === 'Instellingen' && <SettingsPanel preferences={preferences} setPreferences={setPreferences} sync={sync} restartOnboarding={sync.user ? () => { updateOnboarding(sync, { version: 1, status: 'active', step: 0, dismissed: false }); setPage('Home'); } : undefined} />}
 
         {page === 'Taken' && <TaskBoard tasks={tasks} setTasks={setTasks} />}
@@ -499,10 +498,11 @@ export default function Agenda() {
       {(!cloud || sync.user) && <Friends key={'friends:' + (sync.user?.id || 'local')} profileName={profileName} active={page === 'Vrienden'} inviteOpen={menu === 'friend-invite'} closeInvite={() => setMenu(current => current === 'friend-invite' ? '' : current)} calendars={calendars} events={[...events, ...booked]} />}
       {sync.user && <Onboarding key={'onboarding:' + sync.user.id} sync={sync} suspended={!!edit || lessons.length > 0} createEvent={() => create()} openSharing={() => setPage('Beschikbaarheid')} finish={() => setPage('Home')} />}
     </main>
+    <DayStatus key={[page,view,day,mobileView,sync.user?.id].join('/')} events={visible} now={now} swipe={swipe} />
     {(edit || lessons.length > 0) && <div className="overlay" onClick={closeEditor}><section className={'card dialog' + (edit ? ' quick-appointment' : '')} role="dialog" aria-modal="true" aria-label={edit ? 'Afspraak' : 'Schoolrooster'} onClick={e => e.stopPropagation()}>
       <div className="card-heading"><h2>{edit ? edit.id ? 'Afspraakdetails' : 'Afspraak maken' : 'Schoolrooster'}</h2><button aria-label="Sluiten" onClick={closeEditor}><X /></button></div>
       {edit && isGymBlock(edit) ? <div className="form-grid">
-        <b style={{color:'#dc2626'}}>Gym</b><p>{edit.day} · {edit.start} – {edit.end}</p>
+        <b style={{color:calendars.find(c=>c.id===edit.calendar)?.color}}>{edit.title}</b><p>{edit.day} · {edit.start} – {edit.end}</p>
         <a className="control" href="https://morwin-gym.vercel.app/" target="_blank" rel="noreferrer">Beheer in Morwin Gym ↗</a>
       </div> : edit?.source === "Voorstel" ? <div className="form-grid"><b>{edit.title}</b><p>{edit.day} · {edit.start} – {edit.end}</p>{edit.note && <p>{edit.note}</p>}</div> : edit ? <form className="form-grid" onSubmit={save}>
         {edit.source && <p>Bron: {edit.source}</p>}
