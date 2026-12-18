@@ -42,3 +42,7 @@ De mobiele kalender heeft Dag, Week en Maand. Het dagoverzicht toont de huidige 
 De serviceworker bewaart alleen de openbare app-shell en statische bestanden, nooit API-antwoorden of inlogverzoeken. Accountgegevens blijven in de bestaande lokale accountopslag; uitloggen verwijdert de actieve offline-accountverwijzing. Gebruik na codewijzigingen de versie in de nieuwe deployment; de serviceworker activeert een nieuwe versie bij een volgende appstart.
 
 Voor Web Push: genereer eenmalig VAPID-sleutels en stel NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY en REMINDER_DISPATCH_SECRET in. Pas daily_push_reminders toe, sla de dispatchsecret in Supabase Vault op als morwin_reminder_dispatch, publiceer de serverroute en pas daarna reminder_scheduler toe. De minuutcontrole draait via Supabase Cron. Een verzendregistratie voorkomt dubbele herinneringen en verlopen apparaatabonnementen worden verwijderd. De standaardmelding bevat geen afspraaknaam. De gebruiker schakelt de herinneringen zelf in via Instellingen en kan een testmelding sturen. Aflevering op een fysieke iPhone moet daar worden gecontroleerd.
+
+## Morwin Gym
+
+Automatische blokken tonen alleen Gym en de tijden op de rode agenda. Open het blok om door te gaan naar Morwin Gym. Een eigen afspraak met dezelfde titel blijft bewerkbaar. De bestaande versienummers en samenvoeging per afspraak blijven gelden. Gym vergrendelt de werkruimte bij een wijziging en herkent eigen blokken aan een afgeschermde koppeling. Import en beschikbaarheid blijven de gewone afsprakenlijst gebruiken.

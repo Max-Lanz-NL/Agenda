@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { Ellipsis, ArrowRight, Bell, Calendar, CalendarCheck, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck, Dumbbell, Flag, GraduationCap, Grid3X3, House, Link2, List, PanelLeft, PanelRight, Plus, Search, Settings, UserPlus, Users, Utensils, X } from 'lucide-react';
-import { add, changeMonth, date, defaults, eventNote, format, initialDay, key, labels, minutes, monday, monthStart, nextEvents, time, type Event } from '../lib/calendar';
+import { isGymBlock, add, changeMonth, date, defaults, eventNote, format, initialDay, key, labels, minutes, monday, monthStart, nextEvents, time, type Event } from '../lib/calendar';
 import { Availability, SettingsPanel, Calendars, PublicAvailability, defaultProfileName } from './panels';
 
 import { MorwinMark } from './morwin-mark';
@@ -301,7 +301,7 @@ export default function Agenda() {
     const from = Math.max(minutes(event.start), 480);
     const to = Math.min(minutes(event.end), 1380);
     if (to <= from) return null;
-    const editable = !group && !event.source;
+    const editable = !group && !event.source && !isGymBlock(event);
     return <div key={event.id} className={'event' + (editable ? ' event-editable' : '')} style={{ top: (from - 480) / 9 + '%', height: (to - from) / 9 + '%', '--event-color': calendar.color } as React.CSSProperties} onClick={e => e.stopPropagation()}>
       <button type="button" className="event-main" data-school-trigger={group ? event.day : undefined} aria-expanded={group ? expandedSchool === event.day : undefined} onClick={() => group ? setExpandedSchool(current => current === event.day ? null : event.day) : show(event)}>
         <strong><Icon />{event.title}</strong><span>{event.start} – {event.end}</span>{group && <ChevronDown className="event-expand" />}
@@ -501,7 +501,10 @@ export default function Agenda() {
     </main>
     {(edit || lessons.length > 0) && <div className="overlay" onClick={closeEditor}><section className={'card dialog' + (edit ? ' quick-appointment' : '')} role="dialog" aria-modal="true" aria-label={edit ? 'Afspraak' : 'Schoolrooster'} onClick={e => e.stopPropagation()}>
       <div className="card-heading"><h2>{edit ? edit.id ? 'Afspraakdetails' : 'Afspraak maken' : 'Schoolrooster'}</h2><button aria-label="Sluiten" onClick={closeEditor}><X /></button></div>
-      {edit?.source === "Voorstel" ? <div className="form-grid"><b>{edit.title}</b><p>{edit.day} · {edit.start} – {edit.end}</p>{edit.note && <p>{edit.note}</p>}</div> : edit ? <form className="form-grid" onSubmit={save}>
+      {edit && isGymBlock(edit) ? <div className="form-grid">
+        <b style={{color:'#dc2626'}}>Gym</b><p>{edit.day} · {edit.start} – {edit.end}</p>
+        <a className="control" href="https://morwin-gym.vercel.app/" target="_blank" rel="noreferrer">Beheer in Morwin Gym ↗</a>
+      </div> : edit?.source === "Voorstel" ? <div className="form-grid"><b>{edit.title}</b><p>{edit.day} · {edit.start} – {edit.end}</p>{edit.note && <p>{edit.note}</p>}</div> : edit ? <form className="form-grid" onSubmit={save}>
         {edit.source && <p>Bron: {edit.source}</p>}
         <label>Titel<input autoFocus required value={edit.title} onChange={e => { setEdit({ ...edit, title: e.target.value }); (e.target.form?.elements.namedItem('end') as HTMLInputElement | null)?.setCustomValidity(''); }} /></label>
         <label>Datum<LocalInput required shortcuts kind="date" value={edit.day} onChange={value => setEdit({ ...edit, day: value })} /></label>
@@ -527,4 +530,3 @@ export default function Agenda() {
     </section></div>}
   </div>;
 }
-

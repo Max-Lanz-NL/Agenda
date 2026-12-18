@@ -78,3 +78,9 @@ export function nextEvents(events: Event[], today: string, clock: string) {
     .filter(event => event.day > today || (event.day === today && event.end > clock))
     .sort((a, b) => (a.day + a.start).localeCompare(b.day + b.start));
 }
+
+// A manual appointment may also be called Gym. Ownership is verified server-side in Gym.
+export function isGymBlock(event: Event) {
+  return event.calendar === 'morwin-gym' && event.title === 'Gym' &&
+    /^mg-auto-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(event.id);
+}
